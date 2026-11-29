@@ -4,6 +4,8 @@
 
 # 小胰宝 · 急诊沟通卡
 
+<sub>XiaoYiBao · Emergency Handoff Card</sub>
+
 **扫码 → 发给豆包 → 它问你 8 个问题 → 3 分钟后你拿到一张能给急诊医生看的卡。**
 
 `全本地` · `不上传数据` · `不用装软件` · `不用注册`
@@ -30,6 +32,11 @@ https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 ```
 
 **第 3 步** — 回答它问的 8 个问题（答不上来就说"不知道"，它不会逼你编）。它会给你一张 HTML 卡片：手机能看、A4 能打印，首屏就是医生最想知道的几件事。
+
+> **懒得扫码？把这张图截屏发给豆包也行**——网址就印在二维码下面，AI 读文字比解二维码更稳。
+> 链接实在打不开时，直接把这段发给它：
+> `https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/xiaoyibao/main/DEPLOY.md`
+> （这是给 AI 读的纯文本说明书，没有网页外壳）。
 
 > 家里老人说不清？让他在旁边听着，你代答。卡上会标「家属代述」——医生看到这个标记，反而更清楚该信到什么程度。
 
