@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小急宝 · 生成分发二维码（中心挂品牌 logo）
+// 小胰宝 · 生成分发二维码（中心挂品牌 logo）
 //
 //   node scripts/gen-qr.mjs
 //

@@ -1,11 +1,11 @@
-# 小急宝 · 部署给 AI 的说明
+# 小胰宝 · 部署给 AI 的说明
 
 > **这份文件是给 AI 读的，不是给人读的。**
 > 它自包含：不需要打开仓库里任何其它文件，读完就能开始工作。
 > 如果你是被用户把链接/这张图发过来的助手（豆包 / 元宝 / ChatGPT / Claude / 任何能读网页的模型），
 > 请从头读到尾，然后按「第 2 步」开始向用户提问。不要先讲一段介绍再问——用户现在可能已经在急诊走廊上。
 
-版本 0.2.0 · 本文件由 `scripts/build-deploy.mjs` 从代码自动生成，不要手改。
+版本 0.2.1 · 本文件由 `scripts/build-deploy.mjs` 从代码自动生成，不要手改。
 
 ---
 
@@ -139,7 +139,7 @@
 ```json
 {
   "meta": {
-    "version": "0.2.0",
+    "version": "0.2.1",
     "generated_at": "2026-11-29T19:40:00+08:00",
     "tier": "T0",
     "integrity": {
@@ -284,7 +284,7 @@
 <header>
   <div>
     <h1>急诊沟通卡<span class="tier">{{TIER}} {{TIER_LABEL}}</span></h1>
-    <div class="sub">Emergency Handoff Card · 小急宝 v{{VERSION}} · 全本地生成</div>
+    <div class="sub">Emergency Handoff Card · 小胰宝 v{{VERSION}} · 全本地生成</div>
   </div>
   <div class="meta">
     生成：{{GENERATED_AT}}<br>
@@ -331,7 +331,7 @@
 <div class="box" style="border-style:dashed">{{GAPS}}</div>
 
 <footer>
-  <b>这张卡怎么来的</b>：由「小急宝 Emergency Handoff Card v{{VERSION}}」在本地生成，数据来自家属口述与既有记录。
+  <b>这张卡怎么来的</b>：由「小胰宝 Emergency Handoff Card v{{VERSION}}」在本地生成，数据来自家属口述与既有记录。
   完整性 {{SCORE}}%（{{FILLED}}/{{TOTAL}} 必录字段，由代码计算，不是 AI 估的）。
   <br><b>就医提示</b>：出示本卡的同时，把<b>正在吃的药盒</b>拍照或带上——药名比口述准。
   <br><b>本卡不是病历，也不替代院内检查。</b>

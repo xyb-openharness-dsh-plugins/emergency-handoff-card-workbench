@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小急宝 · 示例档案端到端闸
+// 小胰宝 · 示例档案端到端闸
 //
 //   node scripts/check-examples.mjs
 //

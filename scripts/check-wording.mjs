@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小急宝 · 患者可见文案红线（禁词闸）
+// 小胰宝 · 患者可见文案红线（禁词闸）
 //
 //   node scripts/check-wording.mjs [--root .]
 //   node scripts/check-wording.mjs --self-test

@@ -1,14 +1,14 @@
 {
-  "name": "emergency-handoff-card",
-  "version": "0.2.0",
-  "description": "小急宝：把「医生一定会问的那几句话」在 3 分钟内整理成一张能给急诊医生看的卡。全本地，无后端，任何 AI 读完就能用。",
+  "name": "xiaoyibao",
+  "version": "0.2.1",
+  "description": "小胰宝：把「医生一定会问的那几句话」在 3 分钟内整理成一张能给急诊医生看的卡。全本地，无后端，任何 AI 读完就能用。",
   "type": "module",
   "private": false,
   "license": "MIT",
-  "homepage": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card",
+  "homepage": "https://github.com/xyb-openharness-dsh-plugins/xiaoyibao",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card.git"
+    "url": "git+https://github.com/xyb-openharness-dsh-plugins/xiaoyibao.git"
   },
   "keywords": [
     "emergency",

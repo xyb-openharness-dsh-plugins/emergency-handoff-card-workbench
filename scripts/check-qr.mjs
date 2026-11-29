@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小急宝 · 二维码回读闸
+// 小胰宝 · 二维码回读闸
 //
 //   node scripts/check-qr.mjs
 //
@@ -52,9 +52,39 @@ const homeUrl = pkg.homepage || '';
 if (!homeUrl.includes(url.replace(/^https:\/\//, ''))) errors.push(`package.json homepage 与分发地址不一致：${homeUrl}`);
 if (!repoUrl.includes(url.replace(/^https:\/\//, ''))) errors.push(`package.json repository 与分发地址不一致：${repoUrl}`);
 
-/* ④ 不许在别处硬编码另一个仓库地址（换仓库时最容易漏的地方） */
-const otherRepo = /https:\/\/github\.com\/(?!xyb-openharness-dsh-plugins\/emergency-handoff-card)[A-Za-z0-9_.-]+\/emergency[A-Za-z0-9_.-]*/g;
-for (const file of ['README.md', 'SKILL.md', 'AGENTS.md', 'DEPLOY.md']) {
+/* ④ 改名残留：旧品牌/旧路径出现在"活文件"里，就是一处死链或一个错名字。
+      CHANGELOG 与 tasks/ 下的历史记录**允许**保留旧名（那是事实记录），故按白名单排除。 */
+const OLD_TOKENS = [
+  ['小急宝', '旧品牌名'],
+  ['emergency-handoff-card', '旧仓库路径'],
+];
+const LIVE_FILES = [
+  'README.md',
+  'SKILL.md',
+  'AGENTS.md',
+  'DEPLOY.md',
+  'package.json',
+  'deploy.config.json',
+  'templates/handoff-card.html',
+  'templates/card-inline.html',
+  'templates/deploy.template.md',
+  'schema/tier-fields.mjs',
+];
+for (const file of LIVE_FILES) {
+  let body;
+  try {
+    body = readFileSync(join(ROOT, file), 'utf8');
+  } catch {
+    continue;
+  }
+  for (const [token, label] of OLD_TOKENS) {
+    if (body.includes(token)) errors.push(`${file} 残留${label}「${token}」—— 改名不彻底会造成死链或错名`);
+  }
+}
+
+/* ⑤ 也不许出现指向另一个仓库的"小胰宝"地址（换域名/换仓时最容易漏） */
+const otherRepo = /https:\/\/github\.com\/(?!xyb-openharness-dsh-plugins\/xiaoyibao\b)[A-Za-z0-9_.-]+\/xiaoyibao[A-Za-z0-9_.-]*/g;
+for (const file of LIVE_FILES) {
   let body;
   try {
     body = readFileSync(join(ROOT, file), 'utf8');

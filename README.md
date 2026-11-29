@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/qr-deploy.png" width="210" alt="扫码：小急宝 · 急诊沟通卡">
+<img src="assets/qr-deploy.png" width="210" alt="扫码：小胰宝 · 急诊沟通卡">
 
-# 小急宝 · 急诊沟通卡
+# 小胰宝 · 急诊沟通卡
 
 **扫码 → 发给豆包 → 它问你 8 个问题 → 3 分钟后你拿到一张能给急诊医生看的卡。**
 
@@ -11,7 +11,7 @@
 ### 扫码，或者把这个链接发给豆包
 
 ```
-https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card
+https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 ```
 
 </div>
@@ -25,7 +25,7 @@ https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card
 **第 2 步** — 把下面这段话，连同链接一起发给豆包 / 元宝 / ChatGPT / 任何你手边的 AI：
 
 ```text
-打开 https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card
+打开 https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 读里面的 DEPLOY.md，然后按它的第 2 步开始问我问题。现在就问。
 ```
 
@@ -45,7 +45,7 @@ https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card
 
 家属不是不上心，是**在那种场景下想不起来**。而这些答案，恰恰决定了医生下一步敢不敢做检查、敢不敢上药、要不要立刻手术。
 
-小急宝做的事很简单：**在你慌之前，把它们问清楚、写整齐、印在一张纸上。**
+小胰宝做的事很简单：**在你慌之前，把它们问清楚、写整齐、印在一张纸上。**
 
 ---
 
@@ -88,7 +88,7 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 
 ## 它和「在备忘录里写一段」的区别
 
-| | 备忘录 | 小急宝 |
+| | 备忘录 | 小胰宝 |
 |---|---|---|
 | 问什么 | 你想得起什么就写什么 | 按急诊病史采集的顺序（过敏 / 用药 / 既往 / 本次事件）逐项问，漏了会追 |
 | 问法 | "血压高不高" | "上次量的血压具体数字是多少"——答不出就记"未记录"，不逼你估 |
@@ -130,8 +130,8 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 零运行时依赖（`dependencies` 为空），Node ≥ 18。
 
 ```bash
-git clone https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card
-cd emergency-handoff-card
+git clone https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
+cd xiaoyibao
 
 node scripts/build-card.mjs examples/standard.profile.json   # 出一张卡
 node --test                                                  # 59 个断言

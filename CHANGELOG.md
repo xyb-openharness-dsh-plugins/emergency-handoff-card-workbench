@@ -2,6 +2,18 @@
 
 本仓遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 0.2.1 — 2026-11-29
+
+**改名：品牌统一为「小胰宝 / xiaoyibao」。**
+
+- 全仓 29 个文件 54 处替换：`小急宝` → `小胰宝`，`emergency-handoff-card` → `xiaoyibao`
+- 仓库重命名为 `xyb-openharness-dsh-plugins/xiaoyibao`（GitHub 保留旧地址 301 重定向，但**二维码已按新地址重新生成**，不依赖重定向）
+- `package.json` 的 `name` 改为 `xiaoyibao`，`homepage` / `repository` 同步
+- 二维码、三张示例截图、`DEPLOY.md` 全部重新生成（它们是派生产物，不能手改）
+- **未改动** `data/profiles/`（用户本地真实档案，改名脚本显式跳过）
+
+版本号 0.2.0 → 0.2.1，四处同源（`VERSION` / `package.json` / `engine/render.mjs` / `AGENTS.md`）。
+
 ## 0.2.0 — 2026-11-29
 
 分发版。从"开发者演示"改成"任何 AI 读完就能用"。

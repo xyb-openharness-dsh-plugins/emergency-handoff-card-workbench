@@ -26,7 +26,7 @@
 |---|---|
 | 全部单元测试 | `node --test` → 59 个断言全绿（tiers 5 / integrity 11 / redflags 17 / render 11 / io 6 / parity 6，加总 56 项在 `describe` 内另有子断言，以命令输出为准） |
 | 三套示例出卡 | `scripts/check-examples.mjs` 表格输出：minimal T0 100% none / standard T1 100% act / full T2 95% watch |
-| 二维码回读 | `check-qr.mjs`：解码得到 `https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card` |
+| 二维码回读 | `check-qr.mjs`：解码得到 `https://github.com/xyb-openharness-dsh-plugins/xiaoyibao` |
 | 卡片截图 | `docs/screenshots/card-{minimal,standard,full}.png`（Chrome headless @2x） |
 
 ## 未验证项（如实声明）

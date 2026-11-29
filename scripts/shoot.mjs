@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小急宝 · 卡片截图（README 用）
+// 小胰宝 · 卡片截图（README 用）
 //
 //   node scripts/shoot.mjs
 //
