@@ -185,27 +185,6 @@
   ],
   "sections": [
     {
-      "id": "identity",
-      "title": "身份",
-      "rows": [
-        {
-          "label": "患者姓名",
-          "value": "示例·王秀兰",
-          "state": "filled"
-        },
-        {
-          "label": "年龄",
-          "value": "82 岁",
-          "state": "filled"
-        },
-        {
-          "label": "性别",
-          "value": "女",
-          "state": "filled"
-        }
-      ]
-    },
-    {
       "id": "complaint",
       "title": "这次怎么了",
       "rows": [
@@ -292,6 +271,7 @@
   .er li{padding:3px 0 3px 16px;position:relative}
   .er li::before{content:"•";position:absolute;left:2px;color:var(--danger);font-weight:800}
   .c120{display:inline-block;background:var(--danger);color:#fff;font-weight:800;border-radius:8px;padding:3px 12px}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.5}
   .chip{display:inline-block;border:1px dashed var(--muted);color:var(--muted);border-radius:999px;padding:2px 11px;font-size:12.5px;margin:4px 5px 0 0}
   footer{margin-top:18px;border-top:2px solid var(--ink);padding-top:10px;color:var(--muted);font-size:12px;line-height:1.8}
   footer b{color:var(--ink)}

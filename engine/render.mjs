@@ -152,14 +152,20 @@ export function buildCard(profile, opts = {}) {
   );
 
   // 分区：按 SECTION_ORDER 排，空分区不出现（避免"整块未记录"占版面）。
-  // 首屏三件已单独呈现，这里不再重复 —— 同一句话在卡上出现两次，医生会以为漏了什么。
+  //
+  // 两类不重复呈现：
+  //   ① 首屏三件已单独呈现；
+  //   ② 身份字段由顶层 `identity` 对象承载（卡面顶部的大字号姓名 + 徽标条）。
+  // 同一句话在卡上出现两次，医生会以为漏了什么 —— 而卡面空间在急诊场景里很贵。
   const hotKeys = new Set(HOT_KEYS.map((h) => h.key));
-  const sections = SECTION_ORDER.map((sid) => {
-    const rows = visible
-      .filter((f) => f.section === sid && !hotKeys.has(f.key))
-      .map((f) => rowsByKey.get(f.key));
-    return rows.length ? { id: sid, title: SECTION_TITLES[sid], rows } : null;
-  }).filter(Boolean);
+  const sections = SECTION_ORDER.filter((sid) => sid !== 'identity')
+    .map((sid) => {
+      const rows = visible
+        .filter((f) => f.section === sid && !hotKeys.has(f.key))
+        .map((f) => rowsByKey.get(f.key));
+      return rows.length ? { id: sid, title: SECTION_TITLES[sid], rows } : null;
+    })
+    .filter(Boolean);
 
   // 首屏三件的标签直接取字段表 —— 单一口径，避免"首屏叫过敏史、分区叫药物过敏史"
   const hot = HOT_KEYS.map(({ id, key }) => {
@@ -306,7 +312,10 @@ export function renderHtml(card, template) {
     '{{SECTIONS}}': sectionsHtml(card),
     '{{GAPS}}': gapsHtml(card),
     '{{CALL_120}}': card.redline.call_120.map((x) => `<li>${esc(x)}</li>`).join(''),
-    '{{TARGET_HOSPITAL}}': card.redline.target_hospital === MISSING ? NA : esc(card.redline.target_hospital),
+    '{{TARGET_HOSPITAL}}':
+      card.redline.target_hospital === MISSING
+        ? `${NA}<div class="hint">急救优先就近前往有急诊科的医院；有卒中中心 / 胸痛中心的优先</div>`
+        : esc(card.redline.target_hospital),
     '{{DISCLAIMER}}': esc(card.redline.disclaimer),
     '{{SCORE}}': String(card.meta.integrity.score_percent),
     '{{FILLED}}': String(card.meta.integrity.filled),

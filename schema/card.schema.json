@@ -77,7 +77,7 @@
     },
     "sections": {
       "type": "array",
-      "description": "按 section 顺序排列的卡片分区。同一条数据只出现在一个分区。",
+      "description": "按 section 顺序排列的卡片分区。两处不重复呈现：① 身份字段由顶层 identity 对象承载（卡面顶部用大字号姓名 + 徽标条），不进分区；② 首屏三件只出现在 hot。身份 + hot + sections = 该档全部必录字段。",
       "items": {
         "type": "object",
         "required": ["id", "title", "rows"],

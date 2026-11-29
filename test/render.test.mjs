@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildCard, renderHtml, HOT_KEYS, MISSING, DISCLAIMER, CALL_120_BASELINE } from '../engine/render.mjs';
-import { FIELDS } from '../schema/tier-fields.mjs';
+import { FIELDS, fieldsForTier } from '../schema/tier-fields.mjs';
 import { validate } from '../engine/validate.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -39,14 +39,25 @@ test('任何一行的 value 都不许是空串（空值必须走 missing 分支�
   }
 });
 
-test('首屏三件与分区互补：既不重复，也不漏（hot ∪ sections = 该档全部字段）', () => {
-  const tierCount = { minimal: 8, standard: 12, full: 20 };
-  for (const [n, count] of Object.entries(tierCount)) {
-    const card = buildCard(load(n));
+test('卡面三类呈现互补：身份对象 + 首屏三件 + 分区行 = 该档全部字段（不重复、不遗漏）', () => {
+  for (const n of ['minimal', 'standard', 'full']) {
+    const profile = load(n);
+    const tier = profile.meta.tier;
+    const fields = fieldsForTier(tier);
+    const card = buildCard(profile);
+
+    const identityCount = fields.filter((f) => f.section === 'identity').length;
     const sectionRows = card.sections.flatMap((s) => s.rows);
+
+    assert.equal(
+      identityCount + card.hot.length + sectionRows.length,
+      fields.length,
+      `${n}：身份 ${identityCount} + 首屏 ${card.hot.length} + 分区 ${sectionRows.length} ≠ 该档 ${fields.length} 项`,
+    );
+    // 身份字段由顶层 identity 对象承载，卡面顶部已用大字号姓名 + 徽标条呈现，不再进分区
+    assert.ok(!card.sections.some((s) => s.id === 'identity'), `${n}：分区里又出现了一遍身份表`);
     const labels = [...card.hot.map((h) => h.label), ...sectionRows.map((r) => r.label)];
-    assert.equal(new Set(labels).size, labels.length, `${n}：卡上出现了两个同名行（首屏与分区重复了）`);
-    assert.equal(labels.length, count, `${n}：卡上共 ${labels.length} 行，该档应有 ${count} 项`);
+    assert.equal(new Set(labels).size, labels.length, `${n}：卡上出现了两个同名行`);
   }
 });
 

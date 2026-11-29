@@ -105,7 +105,12 @@ export function snippet(text, index, len, before = 8, after = 14) {
   if (!text || index < 0) return '';
   const start = Math.max(0, index - before);
   const end = Math.min(text.length, index + len + after);
-  const body = text.slice(start, end).replace(/\s+/g, ' ').trim();
+  // 掐头去尾的标点要去掉：「…「，都是黑色的」」多一个逗号，读起来像错字
+  const body = text
+    .slice(start, end)
+    .replace(/\s+/g, ' ')
+    .replace(/^[，。；、,.;:：!?！？\s]+/, '')
+    .replace(/[，。；、,.;:：\s]+$/, '');
   return `${start > 0 ? '…' : ''}「${body}」${end < text.length ? '…' : ''}`;
 }
 
