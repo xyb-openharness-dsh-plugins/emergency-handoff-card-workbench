@@ -69,18 +69,23 @@ https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-w
 国内很多 AI 出于合规**根本不访问 github.com**，所以上面二维码里放的不是 GitHub，而是镜像入口。
 下面每一条都实测过能取到同一份内容（`npm run check:mirrors` 可随时复核）。
 
-| 入口 | 地址 | 说明 |
+| 入口 | 时效（实测） | 地址 |
 |---|---|---|
-| **jsDelivr（二维码用的就是这条）** | `https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` | 纯文本直出，AI 最好读 |
-| jsDelivr 备线 | `https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` | 线路不同，主用打不开时换这条 |
-| jsDelivr 备线 | `https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` | 同上 |
-| ghfast.top 代理 | `https://ghfast.top/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` | 走 GitHub 原始文件 |
-| gh-proxy.com 代理 | `https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` | 走 GitHub 原始文件 |
-| ghproxy.net 代理 | `https://ghproxy.net/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` | 走 GitHub 原始文件 |
-| 原仓库 | `https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench` | 源头；能开就用它 |
+| **jsDelivr（二维码用的就是这条）** | 缓存，**最多滞后约 12 小时** | `https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
+| jsDelivr 备线 | 同上 | `https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
+| jsDelivr 备线 | 同上 | `https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
+| **ghfast.top 代理** | **实时，不缓存** | `https://ghfast.top/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
+| **gh-proxy.com 代理** | **实时，不缓存** | `https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
+| ghproxy.net 代理 | 有缓存，可能滞后 | `https://ghproxy.net/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
+| 原仓库 | 实时（但国内多半打不开） | `https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench` |
 
-> 镜像站是会挂的。哪条打不开就从 `deploy.config.json` 的 `links.mirrors` 里删掉，
-> 跑 `npm run qr && npm run check` 会重新生成并校验二维码——**别手改二维码图**。
+> **为什么二维码用 jsDelivr 而不是实时的代理？** 因为代理链接长 25 个字符，二维码会从 81×81 涨到 85×85——
+> 密度一上去，AI 就可能干脆读不出来，那是**全盘失效**。而"文档晚 12 小时"只是内容旧一点。
+> 要**立刻**看最新规则，用上表标了「实时」的两条代理。
+>
+> 镜像站会挂。哪条打不开就从 `deploy.config.json` 的 `links.mirrors` 里删掉，
+> 跑 `npm run qr && npm run check` 重新生成并校验——**别手改二维码图**。
+> 发版后想催一下 jsDelivr：`npm run purge:mirror`（尽力而为，不保证立即生效）。
 >
 > 真全挂了也不影响主流程：那段提示词本身已经包含了问什么、不许跳步、不许编，
 > AI 不需要连任何网站就能开始。

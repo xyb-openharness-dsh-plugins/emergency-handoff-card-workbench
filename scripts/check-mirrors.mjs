@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(readFileSync(join(ROOT, 'deploy.config.json'), 'utf8'));
 const NEEDLE = '急诊沟通卡'; // 只要响应里出现这个词，就说明拿到的确实是我们的文件
+const LOCAL = readFileSync(join(ROOT, 'DEPLOY.md'), 'utf8').replace(/\r\n/g, '\n').trim();
 
 const targets = [
   { label: '原仓库（GitHub，国内多半打不开）', url: cfg.links.canonical },
@@ -22,6 +23,7 @@ const targets = [
 ];
 
 let bad = 0;
+let stale = 0;
 for (const t of targets) {
   const started = Date.now();
   try {
@@ -33,7 +35,13 @@ for (const t of targets) {
     const ms = Date.now() - started;
     const ok = res.ok && body.includes(NEEDLE);
     if (!ok) bad++;
-    console.log(`${ok ? '✓' : '✗'} ${String(ms).padStart(5)}ms  ${res.status}  ${t.label}`);
+    // 是否与本机 DEPLOY.md 同版本：镜像有缓存，滞后是常态，所以只提示不判死。
+    // 只有指向 DEPLOY.md 的入口才有可比性；原仓库那条是 HTML 首页，不能拿它比 markdown。
+    const comparable = t.url.endsWith('/DEPLOY.md');
+    const fresh = ok && (!comparable || body.replace(/\r\n/g, '\n').trim() === LOCAL);
+    if (ok && !fresh) stale++;
+    const tag = !ok ? '✗' : fresh ? '✓' : '⚠';
+    console.log(`${tag} ${String(ms).padStart(5)}ms  ${res.status}  ${t.label}${fresh || !ok ? '' : '  ← 内容滞后（镜像缓存）'}`);
     if (!ok) console.log(`        ${t.url}\n        响应里没有「${NEEDLE}」，可能拿到了错误页`);
   } catch (err) {
     bad++;
@@ -44,7 +52,8 @@ for (const t of targets) {
 
 console.log(
   bad === 0
-    ? `\n✓ ${targets.length} 条链路全部可用（内容含「${NEEDLE}」）`
+    ? `\n✓ ${targets.length} 条链路全部可用（内容含「${NEEDLE}」）${stale ? `，其中 ${stale} 条内容滞后于本机` : '，且全部与本机 DEPLOY.md 一致'}`
     : `\n✗ ${bad}/${targets.length} 条链路不可用 —— 从 deploy.config.json 里删掉失效条目，并更新 README 的入口表`,
 );
+if (stale) console.log('  滞后不算故障：jsDelivr 分支缓存最长约 12 小时。要看最新，用 README 里标「实时」的代理。');
 process.exit(bad === 0 ? 0 : 1);

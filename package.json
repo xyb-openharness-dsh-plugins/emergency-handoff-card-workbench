@@ -52,6 +52,7 @@
     "check:sensitive": "node scripts/check-sensitive.mjs --all",
     "check:qr": "node scripts/check-qr.mjs",
     "check:mirrors": "node scripts/check-mirrors.mjs",
+    "purge:mirror": "node scripts/purge-mirror.mjs",
     "check:deploy": "node scripts/build-deploy.mjs --check",
     "check:selfcontained": "node scripts/check-selfcontained.mjs",
     "check:history": "node scripts/check-sensitive.mjs --history",
