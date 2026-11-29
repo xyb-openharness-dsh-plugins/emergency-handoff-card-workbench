@@ -2,6 +2,22 @@
 
 本仓遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## 0.3.0 — 2026-11-29
+
+**定名与定位归位：项目就叫「急诊沟通卡」，仓库名与本地文件夹一致。**
+
+前两轮借用了社区品牌名，反而把产品说窄了——看名字会以为只服务某个病种，而它问的是**任何急诊都会问的那几件事**。
+
+- 品牌：`小胰宝` → **`急诊沟通卡`**（英文名 `Emergency Handoff Card` 不变）
+- 仓库：`xyb-openharness-dsh-plugins/xiaoyibao` → **`xyb-openharness-dsh-plugins/emergency-handoff-card-workbench`**（与本地文件夹同名）
+- 包名：`xiaoyibao` → `emergency-handoff-card-workbench`
+- 定位：从「慢病/心脑血管急诊卡」改为**通用社区工具**——任何类型的急诊沟通都能用同一套问询骨架
+- 二维码、三张截图、`DEPLOY.md` 重新生成（派生产物不手改）
+- **未改动** `data/profiles/`（用户本地真实档案）
+- 判定逻辑一行未改：名字变了，红线与阈值不变
+
+覆盖边界（本轮开始明写）：见 `docs/RED-FLAGS.md` §5「没有覆盖到的场景」——儿科、产科、精神科、眼耳鼻喉的专科特异表现不在本工具的红线表里。
+
 ## 0.2.2 — 2026-11-29
 
 **评审返修（CHG-002）：6 个 P0 + 12 个 P1 全部处理，发布阻断项清零。**
@@ -40,7 +56,7 @@
 
 ## 0.2.1 — 2026-11-29
 
-**改名：品牌统一为「小胰宝 / xiaoyibao」。**
+**改名（当轮）：品牌统一为「小胰宝 / xiaoyibao」。**（0.3.0 已再次改回「急诊沟通卡」，以下为当轮记录）
 
 - 全仓 29 个文件 54 处替换：`小急宝` → `小胰宝`，`emergency-handoff-card` → `xiaoyibao`
 - 仓库重命名为 `xyb-openharness-dsh-plugins/xiaoyibao`（GitHub 保留旧地址 301 重定向，但**二维码已按新地址重新生成**，不依赖重定向）

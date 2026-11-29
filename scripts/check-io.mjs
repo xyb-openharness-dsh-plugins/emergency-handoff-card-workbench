@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · IO 与版本同源闸
+// 急诊沟通卡 · IO 与版本同源闸
 //
 //   node scripts/check-io.mjs
 //

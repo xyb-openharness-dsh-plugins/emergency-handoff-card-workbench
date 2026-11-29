@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 二维码回读闸
+// 急诊沟通卡 · 二维码回读闸
 //
 //   node scripts/check-qr.mjs
 //
@@ -53,11 +53,29 @@ if (!homeUrl.includes(url.replace(/^https:\/\//, ''))) errors.push(`package.json
 if (!repoUrl.includes(url.replace(/^https:\/\//, ''))) errors.push(`package.json repository 与分发地址不一致：${repoUrl}`);
 
 /* ④ 改名残留：旧品牌/旧路径出现在"活文件"里，就是一处死链或一个错名字。
-      CHANGELOG 与 tasks/ 下的历史记录**允许**保留旧名（那是事实记录），故按白名单排除。 */
+      CHANGELOG 与 tasks/ 下的历史记录**允许**保留旧名（那是事实记录），故按白名单排除。
+
+      ⚠️ 这里踩过一次坑：曾经把 `emergency-handoff-card` 当旧 token，而它正是现名
+      `emergency-handoff-card-workbench` 的**前缀**，结果每个活文件都命中、闸门永远红。
+      所以下面加了一条「旧 token 不能是现名的子串」的自检 —— 改这张表时它会拦住同类错误。 */
+const CURRENT_SLUG = 'emergency-handoff-card-workbench';
 const OLD_TOKENS = [
-  ['小急宝', '旧品牌名'],
-  ['emergency-handoff-card', '旧仓库路径'],
+  ['小急宝', '旧品牌名（v0.1）'],
+  ['小胰宝', '旧品牌名（v0.2）'],
+  ['xiaoyibao', '旧仓库路径（v0.2）'],
 ];
+for (const [token, label] of OLD_TOKENS) {
+  if (CURRENT_SLUG.includes(token) || currentBrand().includes(token)) {
+    errors.push(`检查器自身的旧名表有误：「${token}」（${label}）是现名的子串，会让本闸门永远红`);
+  }
+}
+function currentBrand() {
+  try {
+    return readFileSync(join(ROOT, 'README.md'), 'utf8').match(/^#\s*(.+)$/m)?.[1] ?? '';
+  } catch {
+    return '';
+  }
+}
 const LIVE_FILES = [
   'README.md',
   'SKILL.md',
@@ -82,8 +100,11 @@ for (const file of LIVE_FILES) {
   }
 }
 
-/* ⑤ 也不许出现指向另一个仓库的"小胰宝"地址（换域名/换仓时最容易漏） */
-const otherRepo = /https:\/\/github\.com\/(?!xyb-openharness-dsh-plugins\/xiaoyibao\b)[A-Za-z0-9_.-]+\/xiaoyibao[A-Za-z0-9_.-]*/g;
+/* ⑤ 也不许出现指向另一个仓库的「急诊沟通卡」地址（换域名/换仓时最容易漏） */
+const otherRepo = new RegExp(
+  `https:\\/\\/github\\.com\\/(?!xyb-openharness-dsh-plugins\\/${CURRENT_SLUG}\\b)[A-Za-z0-9_.-]+\\/${CURRENT_SLUG}[A-Za-z0-9_.-]*`,
+  'g',
+);
 for (const file of LIVE_FILES) {
   let body;
   try {

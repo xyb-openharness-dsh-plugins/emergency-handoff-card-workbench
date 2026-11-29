@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 脱敏闸（开源仓库铁律）
+// 急诊沟通卡 · 脱敏闸（开源仓库铁律）
 //
 //   node scripts/check-sensitive.mjs            只扫"会被提交的文件"（git ls-files；非 git 仓库时退回扫描整棵树）
 //   node scripts/check-sensitive.mjs --all      连未跟踪文件也扫（提交前用这个，更严）

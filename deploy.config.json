@@ -1,7 +1,7 @@
 {
   "_comment": "分发单一事实源。二维码内容、README 声明链接、package.json homepage 三处必须一致，由 scripts/check-qr.mjs 断言。换仓库/换域名只改这里，然后 npm run qr && npm run check。",
-  "url": "https://github.com/xyb-openharness-dsh-plugins/xiaoyibao",
-  "label": "小胰宝 · 急诊沟通卡",
+  "url": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench",
+  "label": "急诊沟通卡 · Emergency Handoff Card",
   "logo": "assets/brand/qr-logo.png",
   "out": {
     "png": "assets/qr-deploy.png",

@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/xyb-openharness-dsh-plugins/xiaoyibao/schema/profile.schema.json",
-  "title": "小胰宝 · 患者档案（输入契约）",
+  "$id": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/schema/profile.schema.json",
+  "title": "急诊沟通卡 · 患者档案（输入契约）",
   "description": "本文件是「AI 问到什么、存成什么」的唯一契约。字段的分档（T0/T1/T2）与问法见 schema/tier-fields.mjs，本文件只管结构。可能缺的字段一律省略，不要写 null 占位；明确问过但没有答案的写 \"unknown\"。",
   "type": "object",
   "required": [
@@ -28,7 +28,7 @@
         },
         "version": {
           "type": "string",
-          "description": "生成此档案的小胰宝版本"
+          "description": "生成此档案的急诊沟通卡版本"
         },
         "updated_at": {
           "type": "string",

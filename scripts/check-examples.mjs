@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 示例档案端到端闸
+// 急诊沟通卡 · 示例档案端到端闸
 //
 //   node scripts/check-examples.mjs
 //

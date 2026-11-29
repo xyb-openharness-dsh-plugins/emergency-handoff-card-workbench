@@ -1,4 +1,4 @@
-// 小胰宝 · 极简 JSON-Schema 校验器（零依赖）
+// 急诊沟通卡 · 极简 JSON-Schema 校验器（零依赖）
 //
 // 为什么手写而不用 ajv：本仓 `dependencies` 必须为空 —— 用户拿到的应该是一个
 // 双击就能用的文件夹，不是要先装 node_modules 的工程。我们只用到 draft-07 的

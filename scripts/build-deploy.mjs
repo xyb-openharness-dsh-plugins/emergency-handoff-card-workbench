@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 生成 DEPLOY.md（给 AI 读的那份自包含说明）
+// 急诊沟通卡 · 生成 DEPLOY.md（给 AI 读的那份自包含说明）
 //
 //   node scripts/build-deploy.mjs           生成
 //   node scripts/build-deploy.mjs --check   只校验，磁盘上的与重新生成的不一致就 exit 1

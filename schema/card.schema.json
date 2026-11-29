@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/xyb-openharness-dsh-plugins/xiaoyibao/schema/card.schema.json",
-  "title": "小胰宝 · 急诊沟通卡（输出契约）",
+  "$id": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/schema/card.schema.json",
+  "title": "急诊沟通卡 · 急诊沟通卡（输出契约）",
   "description": "一次出卡产出两件东西：handoff-card.html（给医生看）与 handoff-card.json（给程序看）。本文件定义后者。任何字段未记录时，state 必须是 missing，value 必须是固定的「未记录」——不留白、不猜填。",
   "type": "object",
   "required": ["meta", "identity", "redflag", "hot", "sections", "redline"],

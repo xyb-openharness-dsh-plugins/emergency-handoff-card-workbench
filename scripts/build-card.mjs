@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 出卡（确定性路径 B）
+// 急诊沟通卡 · 出卡（确定性路径 B）
 //
 //   node scripts/build-card.mjs <profile.json> [--tier T0|T1|T2] [--out-dir out] [--quiet]
 //

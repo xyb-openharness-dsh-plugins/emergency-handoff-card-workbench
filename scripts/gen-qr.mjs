@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 生成分发二维码（中心挂品牌 logo）
+// 急诊沟通卡 · 生成分发二维码（中心挂品牌 logo）
 //
 //   node scripts/gen-qr.mjs
 //

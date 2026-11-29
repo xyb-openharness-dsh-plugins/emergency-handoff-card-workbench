@@ -76,7 +76,7 @@ $ npm run check
 ✓ 文案红线：25 个文件 · 8 条规则 · 0 命中
 ✓ 脱敏闸：45 个文件 · 0 命中
 ✓ 历史扫描：6 个黑名单词在全部提交里 0 命中
-✓ 二维码闸：解码得到 https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
+✓ 二维码闸：解码得到 https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
 ✓ DEPLOY.md 与代码同源（473 行 · 20 个字段 · 17 条红线规则）
 ```
 

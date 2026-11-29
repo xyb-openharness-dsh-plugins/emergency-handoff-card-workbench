@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 小胰宝 · 路径 A 自包含闸
+// 急诊沟通卡 · 路径 A 自包含闸
 //
 //   node scripts/check-selfcontained.mjs
 //

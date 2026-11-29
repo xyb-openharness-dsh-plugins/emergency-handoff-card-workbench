@@ -1,4 +1,4 @@
-// 小胰宝 · 卡片渲染（profile → card 对象 → 自包含 HTML）
+// 急诊沟通卡 · 卡片渲染（profile → card 对象 → 自包含 HTML）
 //
 // 三条不可让步：
 //   ① 未记录 ≠ 留白：缺失字段的 value 固定为「未记录」，state = missing，卡片上有醒目徽标；
@@ -11,7 +11,7 @@ import { classify, LEVEL_META, num, parseBP } from './redflags.mjs';
 
 export const MISSING = '未记录';
 
-export const VERSION = '0.2.2';
+export const VERSION = '0.3.0';
 
 /** 固定免责：每次出卡都带，不依赖档案内容。 */
 export const DISCLAIMER =

@@ -1,22 +1,33 @@
 <div align="center">
 
-<img src="assets/qr-deploy.png" width="210" alt="扫码：小胰宝 · 急诊沟通卡">
+<img src="assets/qr-deploy.png" width="210" alt="扫码：急诊沟通卡">
 
-# 小胰宝 · 急诊沟通卡
+# 急诊沟通卡
 
-<sub>XiaoYiBao · Emergency Handoff Card</sub>
+<sub>Emergency Handoff Card · 一个能被任何 AI 直接读懂的社区工具</sub>
 
 **扫码 → 发给豆包 → 它问你 8 个问题 → 3 分钟后你拿到一张能给急诊医生看的卡。**
 
-`无自家服务器` · `无账号` · `不收集任何数据` · `不用装软件`
+`不针对任何病种` · `无自家服务器` · `无账号` · `不收集任何数据` · `不用装软件`
 
 ### 扫码，或者把这个链接发给豆包
 
 ```
-https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
+https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
 ```
 
 </div>
+
+---
+
+## 它是什么
+
+**把「医生一定会问的那几句话」，在 3 分钟内整理成一张纸。**
+
+不针对任何病种。胸痛、黑便、摔倒、发烧、抽搐、突然说不清话、老人夜里不对劲……
+急诊医生开口第一句永远是同样几件事：**对什么药过敏、在吃什么药、有什么老毛病、这次到底怎么了。**
+
+这张卡就是把这几件事问清楚、写整齐，让你在急诊走廊上照着念，而不是跟着一起慌。
 
 ---
 
@@ -27,7 +38,7 @@ https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 **第 2 步** — 把下面这段话，连同链接一起发给豆包 / 元宝 / ChatGPT / 任何你手边的 AI：
 
 ```text
-打开 https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
+打开 https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
 读里面的 DEPLOY.md，然后按它的第 2 步开始问我问题。现在就问。
 ```
 
@@ -35,7 +46,7 @@ https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 
 > **懒得扫码？把这张图截屏发给豆包也行**——网址就印在二维码下面，AI 读文字比解二维码更稳。
 > 链接实在打不开时，直接把这段发给它：
-> `https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/xiaoyibao/main/DEPLOY.md`
+> `https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md`
 > （这是给 AI 读的纯文本说明书，没有网页外壳）。
 
 > 家里老人说不清？让他在旁边听着，你代答。卡上会标「家属代述」——医生看到这个标记，反而更清楚该信到什么程度。
@@ -52,7 +63,7 @@ https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 
 家属不是不上心，是**在那种场景下想不起来**。而这些答案，恰恰决定了医生下一步敢不敢做检查、敢不敢上药、要不要立刻手术。
 
-小胰宝做的事很简单：**在你慌之前，把它们问清楚、写整齐、印在一张纸上。**
+急诊沟通卡做的事很简单：**在你慌之前，把它们问清楚、写整齐、印在一张纸上。**
 
 ---
 
@@ -95,14 +106,14 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 
 ## 它和「在备忘录里写一段」的区别
 
-| | 备忘录 | 小胰宝 |
+| | 备忘录 | 急诊沟通卡 |
 |---|---|---|
 | 问什么 | 你想得起什么就写什么 | 按急诊病史采集的顺序（过敏 / 用药 / 既往 / 本次事件）逐项问，漏了会追 |
 | 问法 | "血压高不高" | "上次量的血压具体数字是多少"——答不出就记"未记录"，不逼你估 |
 | 缺口 | 不知道缺什么 | 明确列出还差哪几项 |
 | 紧急程度 | 靠感觉 | 按**阈值表**判：体温 38.3℃ 才算发热、血氧 93% 不算低、心率 120 不算快 |
 | 谁算的分 | 人估 | 代码算（`engine/integrity.mjs`），不许 AI 心算美化 |
-| 隐私 | 上云 | 全程在本机，没有服务器 |
+| 隐私 | 上云 | 没有我们的服务器；走本机脚本时全程离线（两条路径的差别见下） |
 
 红线判定这块特别说明一下：**阈值是代码里的具名常量**，一改就要跑断言。这不是过度工程——真实世界里出现过的失败是：文案写「38.3℃ 或 38.0℃ 持续 1 小时」，代码写成 `v >= 38.3 || v >= 38.0`，后者在数学上等于 `v >= 38.0`，时长条件被整个丢掉。单次 38.1℃ 就弹「急症」。这类错误不崩、不报错，只把结论说错——所以它必须有测试。
 
@@ -124,15 +135,33 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 
 ---
 
+## 覆盖到哪、没覆盖到哪
+
+**问询骨架是通用的**：过敏 / 用药 / 既往 / 本次事件（AMPLE），这也是它不挑病种的原因。
+
+**红线表覆盖的是「常见成人急诊」**：意识、卒中、胸痛、呼吸困难、出血、头痛、抽搐、跌倒撞头、发热、血压、心率、血氧、血糖，外加「跌倒 + 抗凝」这种组合。
+
+**没覆盖到、必须靠人判断的场景**（写在这里，而不是假装没有）：
+
+- **儿科**：婴幼儿的精神反应、拒食、囟门、呼吸窘迫，与成人判据不同。
+- **产科**：腹痛 / 出血 / 胎动的意义完全另一套。
+- **精神科**：自伤风险、急性兴奋、木僵，不在本表。
+- **眼耳鼻喉与口腔**：突发视力丧失、剧烈耳痛、不能吞咽、牙源性感染扩散，本表只有零星覆盖。
+- **慢性病的细分警示**（如某癌种特有的发热性中性粒细胞减少标准）。
+
+拿不准的时候，永远按「先打 120」处理——这张卡是**帮你少漏话**，不是**帮你判断要不要去医院**。
+
+---
+
 ## 隐私：两条路径，说清楚点
 
-**没有一个叫「小胰宝」的服务器。** 它就是一个仓库 + 一张网页，没有账号、没有埋点。
+**没有一个叫「急诊沟通卡」的服务器。** 它就是一个仓库 + 一张网页，没有账号、没有埋点。
 
 但「你的话去哪了」要看你怎么用：
 
 | 你怎么用 | 你的回答在哪 |
 | --- | --- |
-| **发给豆包/元宝/ChatGPT 聊**（路径 A，最常用） | 在你和**那个 AI** 的对话里，按它的隐私规则处理。小胰宝收不到，也不会收 |
+| **发给豆包/元宝/ChatGPT 聊**（路径 A，最常用） | 在你和**那个 AI** 的对话里，按它的隐私规则处理。急诊沟通卡收不到，也不会收 |
 | **自己电脑跑脚本**（路径 B） | 全在本机。断网也能用，没有任何请求发出去 |
 
 生成出来的 `handoff-card.html` 存在**你自己设备上**，删掉文件就没了。
@@ -147,8 +176,8 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 零运行时依赖（`dependencies` 为空），Node ≥ 18。
 
 ```bash
-git clone https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
-cd xiaoyibao
+git clone https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
+cd emergency-handoff-card-workbench
 npm install --ignore-scripts        # 只装生成二维码/截图用的三个 devDependency
 
 node scripts/build-card.mjs examples/standard.profile.json   # 出一张卡
