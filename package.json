@@ -1,7 +1,7 @@
 {
   "name": "emergency-handoff-card-workbench",
   "version": "0.3.0",
-  "description": "急诊沟通卡：把「医生一定会问的那几句话」在 3 分钟内整理成一张能给急诊医生看的卡。全本地，无后端，任何 AI 读完就能用。",
+  "description": "急诊沟通卡：把「医生一定会问的那几句话」在 3 分钟内整理成一张能给急诊医生看的卡。不针对任何病种；无自家服务器、无账号、不收集数据；任何 AI 读完就能用。",
   "type": "module",
   "private": false,
   "license": "MIT",
