@@ -19,7 +19,15 @@ const cfg = JSON.parse(readFileSync(join(ROOT, 'deploy.config.json'), 'utf8'));
 const repo = cfg.links.canonical.replace(/^https:\/\/github\.com\//, '');
 
 // 只刷"会被 AI 读到"的那几个文件，别刷整仓（无意义且慢）
-const FILES = ['DEPLOY.md', 'README.md', 'prompts/start.txt', 'assets/qr-deploy.png', 'templates/card-inline.html'];
+const FILES = [
+  'DEPLOY.md',
+  'README.md',
+  'prompts/start.txt',
+  'assets/qr-deploy.png',
+  'assets/share-card.png',
+  'assets/share-card.txt',
+  'templates/card-inline.html',
+];
 
 let ok = 0;
 for (const f of FILES) {
@@ -37,4 +45,4 @@ for (const f of FILES) {
 
 console.log(`\n送出 ${ok}/${FILES.length} 条刷新请求。`);
 console.log('注意：jsDelivr 分支缓存是尽力刷新，边缘节点可能仍给旧内容（最长约 12 小时）。');
-console.log('要给用户"立刻拿到新版"，用 README 里标了「实时」的 ghfast.top / gh-proxy.com 那两条。');
+console.log('要给用户"立刻拿到新版"，用 README 里标了「实时」的 gh-proxy.com 那条（ghfast.top 已实测下线）。');
