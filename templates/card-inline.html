@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex">
 <title>急诊沟通卡 · {{TITLE_ATTR}}</title>
 <style>
+  /* 紧凑版模板：给"只能读文本、不能跑代码"的 AI 抄的那一份。
+     它的 class 必须与 engine/render.mjs 的输出**逐个对得上**（check-io.mjs 会断言），
+     否则 AI 抄出来的卡会没样式——这是评审 P1-9 抓到的问题。 */
   :root{--bg:#f4f7f6;--ink:#202d2c;--muted:#526664;--accent:#1f5f5b;--danger:#b0341c;--warn:#8a5a12;--line:#d7e2df;--card:#fff}
   *{margin:0;padding:0;box-sizing:border-box}
   body{background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -14,47 +17,67 @@
   h1{font-size:22px;font-weight:800}
   .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
   .meta{text-align:right;color:var(--muted);font-size:12px;line-height:1.7;white-space:nowrap}
+  .ver{display:inline-block;background:var(--accent);color:#fff;font-size:11px;padding:1px 8px;border-radius:999px;font-weight:700}
   .tier{display:inline-block;border:1.5px solid var(--accent);color:var(--accent);font-size:11px;padding:1px 8px;border-radius:999px;font-weight:700;margin-left:6px;vertical-align:3px}
-  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+  .box,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
   .disc{font-size:13px;color:var(--muted);border-left:4px solid var(--accent);border-radius:8px;margin-top:12px}
-  .warn{background:#fff4e5;border-left:4px solid var(--warn);color:#6b4409;font-weight:600;font-size:13.5px}
-  .rf{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid;border-left-width:5px}
-  .rf.danger{background:#fdf1ee;border-color:#e8b9ad;border-left-color:var(--danger)}
-  .rf.warn{background:#fdf7ea;border-color:#e8d4a8;border-left-color:var(--warn)}
-  .rf.calm{background:var(--card);border-color:var(--line);border-left-color:var(--accent)}
-  .rf h2{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
-  .rf p{font-size:16px}
-  .rf ul{list-style:none;margin-top:8px}
-  .rf li{padding:6px 0;border-top:1px dashed rgba(0,0,0,.08);font-weight:600}
-  .rf li em{display:block;font-style:normal;font-weight:400;color:var(--muted);font-size:13px}
-  .lv{display:inline-block;font-size:11px;font-weight:800;color:#fff;padding:1px 7px;border-radius:5px;margin-right:6px}
-  .lv.act{background:var(--danger)}.lv.watch{background:var(--warn)}
-  .idb{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:14px}
-  .name{font-size:28px;font-weight:800;letter-spacing:.05em}
+  .warn-band{background:#fff4e5;border:1px solid #f0d3a8;border-left:4px solid var(--warn);color:#6b4409;font-weight:600;font-size:13.5px;border-radius:8px;padding:10px 14px;margin-top:12px}
+  /* 红线判定 */
+  .redflag{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid;border-left-width:5px}
+  .redflag.danger{background:#fdf1ee;border-color:#e8b9ad;border-left-color:var(--danger)}
+  .redflag.warn{background:#fdf7ea;border-color:#e8d4a8;border-left-color:var(--warn)}
+  .redflag.calm{background:var(--card);border-color:var(--line);border-left-color:var(--accent)}
+  .rf-head{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;font-weight:700}
+  .rf-line{font-size:16px}
+  .redflag.danger .rf-line b{color:var(--danger)}
+  .redflag.warn .rf-line b{color:var(--warn)}
+  .redflag.calm .rf-line b{color:var(--accent)}
+  .rf-list{list-style:none;margin-top:8px}
+  .rf-list li{padding:6px 0;border-top:1px dashed rgba(0,0,0,.08);font-weight:600}
+  .rf-list li em{display:block;font-style:normal;font-weight:400;color:var(--muted);font-size:13px}
+  .rf-lv{display:inline-block;font-size:11px;font-weight:800;color:#fff;padding:1px 7px;border-radius:5px;margin-right:6px}
+  .rf-lv.act{background:var(--danger)}.rf-lv.watch{background:var(--warn)}
+  /* 身份条 */
+  .idband{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:14px}
+  .pname{font-size:28px;font-weight:800;letter-spacing:.05em}
   .badge{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700}
-  .hot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-  @media(max-width:680px){.hot{grid-template-columns:1fr}}
-  .hot div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .hot .hl{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:3px}
-  .hot .hv{font-size:15.5px;font-weight:700}
+  /* 首屏三件 */
+  .hotzone{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  @media(max-width:680px){.hotzone{grid-template-columns:1fr}}
+  .hot{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .hot.is-missing{border-style:dashed;background:#fbfbfa}
+  .hot-label{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:3px}
+  .hot-value{font-size:15.5px;font-weight:700}
+  .hot.is-missing .hot-value{color:var(--muted)}
   .na{display:inline-block;font-size:12.5px;font-weight:600;color:var(--muted);border:1.5px dashed #b9c7c4;border-radius:999px;padding:0 9px}
-  h3.sec{font-size:12px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin:16px 0 6px;display:flex;align-items:center;gap:8px}
-  h3.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+  /* 分区 */
+  h2.sec{font-size:12px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin:16px 0 6px;display:flex;align-items:center;gap:8px;font-weight:800}
+  h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
   .kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:15.5px}
   @media(max-width:640px){.kv{grid-template-columns:110px 1fr}}
+  .kv-row{display:contents}
   .kv .k{color:var(--muted)}
   .kv .v{font-weight:650;font-variant-numeric:tabular-nums}
+  .kv .v.is-missing{font-weight:400}
+  /* 急救 */
   .er{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:6px}
   @media(max-width:680px){.er{grid-template-columns:1fr}}
+  .er h3{font-size:13.5px;color:var(--danger);margin-bottom:4px}
   .er ul{list-style:none;font-size:14.5px}
   .er li{padding:3px 0 3px 16px;position:relative}
   .er li::before{content:"•";position:absolute;left:2px;color:var(--danger);font-weight:800}
   .c120{display:inline-block;background:var(--danger);color:#fff;font-weight:800;border-radius:8px;padding:3px 12px}
   .hint{color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.5}
+  /* 缺口 */
+  .gaps{border-style:dashed}
+  .gaps-hint{color:var(--muted);font-size:13.5px}
+  .gaps-hint b{color:var(--ink)}
+  .chips{margin-top:6px}
   .chip{display:inline-block;border:1px dashed var(--muted);color:var(--muted);border-radius:999px;padding:2px 11px;font-size:12.5px;margin:4px 5px 0 0}
+  .all-clear{color:var(--accent);font-weight:700;font-size:14px}
   footer{margin-top:18px;border-top:2px solid var(--ink);padding-top:10px;color:var(--muted);font-size:12px;line-height:1.8}
   footer b{color:var(--ink)}
-  @media print{body{background:#fff;font-size:12px}.page{max-width:none;padding:0 6mm}.box,.rf,.hot div,.er{break-inside:avoid}}
+  @media print{body{background:#fff;font-size:12px}.page{max-width:none;padding:0 6mm}.box,.redflag,.hot,.er{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -76,38 +99,38 @@
 
 {{REDFLAG}}
 
-<div class="idb">
-  <span class="name">{{PATIENT_NAME}}</span>
+<div class="idband">
+  <span class="pname">{{PATIENT_NAME}}</span>
   <span class="badge">{{SEX}}</span>
   <span class="badge">{{AGE}}</span>
   {{BLOOD_BADGE}}
   <span class="badge">提供者：{{REPORTER}}</span>
 </div>
 
-<div class="hot">
+<div class="hotzone">
 {{HOT}}
 </div>
 
 {{SECTIONS}}
 
-<h3 class="sec">急救预案</h3>
+<h2 class="sec">急救预案</h2>
 <div class="box">
   <div class="er">
     <div>
-      <h3 style="font-size:13.5px;color:var(--danger);margin-bottom:4px">出现以下任一，立即拨 120（不要等）</h3>
+      <h3>出现以下任一，立即拨 120（不要等、不要自行开车）</h3>
       <ul>{{CALL_120}}</ul>
     </div>
     <div>
-      <h3 style="font-size:13.5px;color:var(--danger);margin-bottom:4px">就医去向</h3>
+      <h3>就医去向</h3>
       <div style="font-size:15px">{{TARGET_HOSPITAL}}</div>
       <p style="margin-top:8px"><span class="c120">120</span></p>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:6px">电话里说清三件事：<b>地址</b>、<b>现在最难受的是什么</b>、<b>有没有吃抗凝药</b>。</p>
+      <p class="hint">电话里说清三件事：<b>地址</b>、<b>现在最难受的是什么</b>、<b>有没有在吃抗凝药</b>。</p>
     </div>
   </div>
 </div>
 
-<h3 class="sec">信息缺口（未作猜测）</h3>
-<div class="box" style="border-style:dashed">{{GAPS}}</div>
+<h2 class="sec">信息缺口（本卡如实标注，未作猜测）</h2>
+<div class="box gaps">{{GAPS}}</div>
 
 <footer>
   <b>这张卡怎么来的</b>：由「小胰宝 Emergency Handoff Card v{{VERSION}}」在本地生成，数据来自家属口述与既有记录。

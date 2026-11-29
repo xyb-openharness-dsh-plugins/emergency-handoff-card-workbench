@@ -14,7 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { FIELDS, fieldsForTier, TIER_META } from '../schema/tier-fields.mjs';
 import { RULES, THRESHOLDS, LEVEL_META } from '../engine/redflags.mjs';
-import { buildCard, VERSION } from '../engine/render.mjs';
+import { buildCard, VERSION, CALL_120_BASELINE } from '../engine/render.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CHECK = process.argv.includes('--check');
@@ -39,7 +39,9 @@ function fieldTable(tier) {
     .map((f, i) => `| ${i + 1} | ${cell(f.label)} | ${cell(f.ask)} | ${cell(f.guide)} | ${cell(f.why)} |`)
     .join('\n');
   const meta = TIER_META[tier];
-  return `**${tier} · ${meta.label}**（${rows.length} 项 · ${meta.minutes}）\n\n${head}\n${body}`;
+  const total = fieldsForTier(tier).length;
+  // 「本档新增 N 项 · 累计 M 项」写清楚：只写"4 项"会让人以为 T1 一共只要 4 项
+  return `**${tier} · ${meta.label}**（本档新增 ${rows.length} 项 · 累计 ${total} 项 · ${meta.minutes}）\n\n${head}\n${body}`;
 }
 
 function redflagTable() {
@@ -53,6 +55,59 @@ function redflagTable() {
     Object.entries(LEVEL_META)
       .map(([k, v]) => `- \`${k}\` → **${v.label}**${v.short && v.short !== v.label ? `（${v.short}）` : ''}`)
       .join('\n');
+}
+
+function call120Numbered() {
+  return CALL_120_BASELINE.map((x, i) => `${i + 1}. ${x}`).join('\n');
+}
+
+/**
+ * 块级占位符的填法说明。
+ * 只给模板不给填法，AI 会把 {{HOT}} 原样留在卡里，或者把空值处写成空白 ——
+ * 这是评审 P0-1 抓到的真实断点（120 清单只写"见下方 HTML"，而 HTML 里是占位符）。
+ */
+const BLOCKS = [
+  {
+    token: '{{REDFLAG}}',
+    how: '一个红框：小字「红线判定（由代码按阈值表计算，非模型判断）」+ 一句档位结论 + 命中的每一条（角标「立即」或「关注」+ 表现 + 依据）',
+    empty: '**永不为空**。none 档也要输出，结论写「未见已知警戒项（这不等于安全）」',
+  },
+  {
+    token: '{{HOT}}',
+    how: '三个方块：过敏史 / 抗凝抗血小板 / 基础病，各写 `<div class="hot"><div class="hot-label">标签</div><div class="hot-value">值</div></div>`',
+    empty: '**永不为空**；该档没有的项 `hot-value` 写「未记录」，并给外层 div 加 `is-missing`',
+  },
+  {
+    token: '{{SECTIONS}}',
+    how: '每个分区一段：`<section><h2 class="sec">分区名</h2><div class="card"><div class="kv">若干 .kv-row</div></div></section>`；每行是 `<div class="kv-row"><span class="k">字段名</span><span class="v">值</span></div>`',
+    empty: '没有内容的分区**整块不输出**，不要留空分区标题',
+  },
+  {
+    token: '{{GAPS}}',
+    how: '一句「以下 N 项为未记录…」+ 一行 `<span class="chip">字段名</span>`',
+    empty: '无缺口时输出 `<p class="all-clear">✅ 本档必录字段已全部录入（n/m）</p>`',
+  },
+  {
+    token: '{{IDENTITY_WARN}}',
+    how: '`<div class="warn-band">⚠ 本次未完成身份终确认…</div>`',
+    empty: '身份已确认（`verified_at` 在 7 天内）时输出**空字符串**（连标签都不要留）',
+  },
+  {
+    token: '{{BLOOD_BADGE}}',
+    how: '`<span class="badge">血型 X</span>`',
+    empty: '血型未记录时输出**空字符串**，不要写「血型 未记录」',
+  },
+  {
+    token: '{{TARGET_HOSPITAL}}',
+    how: '目标医院原文（含有没有卒中中心/胸痛中心）',
+    empty: '未记录时输出 `<span class="na">未记录</span><div class="hint">急救优先就近前往有急诊科的医院；有卒中中心 / 胸痛中心的优先</div>`',
+  },
+];
+
+function blockTable() {
+  const head = '| 占位符 | 怎么填 | 没有内容时 |\n|---|---|---|';
+  const rows = BLOCKS.map((b) => `| \`${b.token}\` | ${cell(b.how)} | ${cell(b.empty)} |`).join('\n');
+  return `${head}\n${rows}`;
 }
 
 function thresholdTable() {
@@ -108,7 +163,7 @@ const cardJson = JSON.stringify(
     redflag: cardSample.redflag,
     hot: cardSample.hot,
     sections: cardSample.sections.slice(0, 2),
-    redline: { call_120: ['…（共 8 条，见下方 HTML）'], target_hospital: cardSample.redline.target_hospital, disclaimer: cardSample.redline.disclaimer },
+    redline: { call_120: CALL_120_BASELINE, target_hospital: cardSample.redline.target_hospital, disclaimer: cardSample.redline.disclaimer },
   },
   null,
   2,
@@ -122,18 +177,22 @@ const map = {
   '{{FIELD_TABLE_T2}}': fieldTable('T2'),
   '{{REDFLAG_TABLE}}': redflagTable(),
   '{{THRESHOLD_TABLE}}': thresholdTable(),
+  '{{CALL_120_NUMBERED}}': call120Numbered(),
+  '{{BLOCK_TABLE}}': blockTable(),
   '{{SCORE_RULE}}': scoreRule(),
   '{{CARD_JSON}}': cardJson,
   '{{CARD_HTML}}': cardTemplate.trim(),
 };
 
-// 注意顺序：卡片模板里的 {{...}} 是**留给 AI 填的**，不能被当成"没替换干净"。
-// 所以先把叙述部分的标记全部替换掉并校验，最后一步才注入卡片模板。
+// 注意顺序：卡片模板与块级填法表里都会出现 `{{...}}` 字面量（那是要教 AI 填的），
+// 不能被当成"没替换干净"。所以先把它们换成哨兵，校验完再注回。
 const narrative = { ...map };
 delete narrative['{{CARD_HTML}}'];
+delete narrative['{{BLOCK_TABLE}}'];
 
-const SENTINEL = '\u0000CARD_HTML\u0000';
-let out = template.split('{{CARD_HTML}}').join(SENTINEL);
+const SENTINEL_CARD = '\u0000CARD_HTML\u0000';
+const SENTINEL_BLOCK = '\u0000BLOCK_TABLE\u0000';
+let out = template.split('{{CARD_HTML}}').join(SENTINEL_CARD).split('{{BLOCK_TABLE}}').join(SENTINEL_BLOCK);
 for (const [k, v] of Object.entries(narrative)) out = out.split(k).join(v);
 
 const leftover = out.match(/\{\{[A-Z0-9_]+\}\}/g);
@@ -142,7 +201,7 @@ if (leftover) {
   process.exit(1);
 }
 
-out = out.split(SENTINEL).join(map['{{CARD_HTML}}']);
+out = out.split(SENTINEL_CARD).join(map['{{CARD_HTML}}']).split(SENTINEL_BLOCK).join(map['{{BLOCK_TABLE}}']);
 
 const target = join(ROOT, 'DEPLOY.md');
 if (CHECK) {

@@ -3,7 +3,7 @@
 > 项目宪法。任何 AI（豆包 / 元宝 / Claude / Codex / 本地智能体）在读写本仓库前先读这一份。
 > 面向最终用户的极简说明在 `README.md`；给 AI 的自包含执行说明在 `DEPLOY.md`。
 
-- **版本**：0.2.1
+- **版本**：0.2.2
 - **定位**：患者家属自用的急诊信息整理工具。**不是医疗器械**，不诊断、不分级、不建议用药。
 - **形态**：一个可以被 AI 直接读懂的仓库 + 一个零依赖的确定性引擎。没有服务器、没有账号、没有埋点。
 - **数据**：`data/profiles/` 永不入库（`.gitignore` 已挡）。仓库里的示例全部是合成档案，且带 `synthetic: true`。
@@ -114,8 +114,8 @@ node scripts/build-card.mjs data/profiles/<id>/profile.json [--tier T0|T1|T2]
 ### 改动后（缺一不可）
 
 ```bash
-node --test          # 60 个断言
-npm run check        # test + io + examples + wording + sensitive + qr + deploy 同步
+node --test          # 73 个断言
+npm run check        # 8 道闸门：单测 / IO 同源 / 路径 A 自包含 / 示例 / 文案红线 / 脱敏 / 全史脱敏 / 二维码 + 文档同源
 ```
 
 ### 三条工程铁律

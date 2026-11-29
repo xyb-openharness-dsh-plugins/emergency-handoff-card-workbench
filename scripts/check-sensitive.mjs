@@ -157,6 +157,42 @@ if (SELF_TEST) {
   process.exit(0);
 }
 
+/* ── --history：全史扫描 ─────────────────────────────────────
+   工作区干净不代表历史干净。本项目就踩过：一行注释里用真实医院名举例，
+   工作区扫描通过了（该文件在 SKIP_FILES 里），提交之后才被 -S 扫出来。
+   本开关只覆盖**本地黑名单词**（通用形态无法用 -S 精确检索，且会命中检查器自身源码）；
+   通用形态请用 --all 扫工作区。 */
+if (process.argv.includes('--history')) {
+  const blacklist = localBlacklist();
+  if (!blacklist.length) {
+    console.log('· 跳过历史扫描：没有 .sensitive.local（本地黑名单）');
+    process.exit(0);
+  }
+  let bad = 0;
+  for (const word of blacklist) {
+    let out = '';
+    try {
+      out = execFileSync('git', ['log', '--all', `-S${word}`, '--oneline'], { cwd: ROOT, encoding: 'utf8' }).trim();
+    } catch {
+      console.error('✗ 不是 git 仓库，无法扫描历史');
+      process.exit(1);
+    }
+    if (out) {
+      bad++;
+      console.error(`✗ 历史命中黑名单词「${word}」（${out.split('\n').length} 个提交）：`);
+      for (const line of out.split('\n').slice(0, 5)) console.error('    ' + line);
+    }
+  }
+  if (bad) {
+    console.error('\n  修法：改掉内容后用 git commit --amend / git filter-repo 清除，再 force-push；');
+    console.error('        只改最新提交不够——旧提交仍然可以被 -S 翻出来。');
+    process.exit(1);
+  }
+  console.log(`✓ 历史扫描通过：${blacklist.length} 个黑名单词在全部提交里 0 命中`);
+  console.log('  注意：本项只覆盖黑名单词；通用形态（手机号/住院号/路径…）请用 --all 扫工作区。');
+  process.exit(0);
+}
+
 const files = listFiles();
 const blacklist = localBlacklist();
 const hits = scan(files, blacklist);

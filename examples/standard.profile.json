@@ -8,7 +8,7 @@
   },
   "synthetic": true,
   "identity": {
-    "name": "示例·陈国强",
+    "name": "示例·李四",
     "age": 68,
     "sex": "男",
     "reporter": "妻子",
@@ -25,11 +25,16 @@
   },
   "allergy": {
     "status": "known",
-    "items": ["青霉素"],
+    "items": [
+      "青霉素"
+    ],
     "reaction": "打针后全身起疹子"
   },
   "history": {
-    "conditions": ["心房颤动", "高血压"]
+    "conditions": [
+      "心房颤动",
+      "高血压"
+    ]
   },
   "vitals": {
     "sbp": 102,
@@ -40,6 +45,8 @@
     "measured_at": "今天 08:10"
   },
   "redlines": {
-    "personal": ["心内科医生交代过：利伐沙班不能自己停，要停必须先问医生"]
+    "personal": [
+      "心内科医生交代过：利伐沙班不能自己停，要停必须先问医生"
+    ]
   }
 }

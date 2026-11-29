@@ -1,6 +1,6 @@
 {
   "name": "xiaoyibao",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "小胰宝：把「医生一定会问的那几句话」在 3 分钟内整理成一张能给急诊医生看的卡。全本地，无后端，任何 AI 读完就能用。",
   "type": "module",
   "private": false,
@@ -52,9 +52,12 @@
     "check:sensitive": "node scripts/check-sensitive.mjs --all",
     "check:qr": "node scripts/check-qr.mjs",
     "check:deploy": "node scripts/build-deploy.mjs --check",
+    "check:selfcontained": "node scripts/check-selfcontained.mjs",
+    "check:history": "node scripts/check-sensitive.mjs --history",
     "check:examples": "node scripts/check-examples.mjs",
     "check:io": "node scripts/check-io.mjs",
-    "check": "npm run test && npm run check:io && npm run check:examples && npm run check:wording && npm run check:sensitive && npm run check:qr && npm run check:deploy",
+    "demo:all": "node scripts/build-card.mjs examples/minimal.profile.json --out-dir out/demo --quiet && node scripts/build-card.mjs examples/standard.profile.json --out-dir out/demo --quiet && node scripts/build-card.mjs examples/full.profile.json --out-dir out/demo --quiet",
+    "check": "npm run test && npm run check:io && npm run check:selfcontained && npm run check:examples && npm run check:wording && npm run check:sensitive && npm run check:history && npm run check:qr && npm run check:deploy",
     "verify": "npm run check",
     "demo": "node scripts/build-card.mjs examples/standard.profile.json --out-dir out"
   },

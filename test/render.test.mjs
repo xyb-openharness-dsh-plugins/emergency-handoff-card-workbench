@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { buildCard, renderHtml, HOT_KEYS, MISSING, DISCLAIMER, CALL_120_BASELINE } from '../engine/render.mjs';
 import { FIELDS, fieldsForTier } from '../schema/tier-fields.mjs';
 import { validate } from '../engine/validate.mjs';
 
-const ROOT = join(import.meta.dirname, '..');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TPL = readFileSync(join(ROOT, 'templates', 'handoff-card.html'), 'utf8');
 const CARD_SCHEMA = JSON.parse(readFileSync(join(ROOT, 'schema', 'card.schema.json'), 'utf8'));
 const load = (n) => JSON.parse(readFileSync(join(ROOT, 'examples', `${n}.profile.json`), 'utf8'));
@@ -39,23 +40,25 @@ test('任何一行的 value 都不许是空串（空值必须走 missing 分支�
   }
 });
 
-test('卡面三类呈现互补：身份对象 + 首屏三件 + 分区行 = 该档全部字段（不重复、不遗漏）', () => {
+test('卡面四类呈现互补：身份 + 首屏三件 + 分区 + 就医去向 = 该档全部字段（不重复、不遗漏）', () => {
   for (const n of ['minimal', 'standard', 'full']) {
     const profile = load(n);
     const tier = profile.meta.tier;
     const fields = fieldsForTier(tier);
-    const card = buildCard(profile);
+    const card = buildCard(profile, { now: '2026-11-29T19:40:00+08:00' });
 
     const identityCount = fields.filter((f) => f.section === 'identity').length;
+    const contactCount = fields.filter((f) => f.section === 'contact').length;
     const sectionRows = card.sections.flatMap((s) => s.rows);
 
     assert.equal(
-      identityCount + card.hot.length + sectionRows.length,
+      identityCount + card.hot.length + sectionRows.length + contactCount,
       fields.length,
-      `${n}：身份 ${identityCount} + 首屏 ${card.hot.length} + 分区 ${sectionRows.length} ≠ 该档 ${fields.length} 项`,
+      `${n}：身份 ${identityCount} + 首屏 ${card.hot.length} + 分区 ${sectionRows.length} + 就医去向 ${contactCount} ≠ 该档 ${fields.length} 项`,
     );
-    // 身份字段由顶层 identity 对象承载，卡面顶部已用大字号姓名 + 徽标条呈现，不再进分区
+    // 身份由顶层 identity 承载、就医去向由急救预案右侧承载 —— 都不该再出现在分区里
     assert.ok(!card.sections.some((s) => s.id === 'identity'), `${n}：分区里又出现了一遍身份表`);
+    assert.ok(!card.sections.some((s) => s.id === 'contact'), `${n}：分区里又出现了一遍就医去向`);
     const labels = [...card.hot.map((h) => h.label), ...sectionRows.map((r) => r.label)];
     assert.equal(new Set(labels).size, labels.length, `${n}：卡上出现了两个同名行`);
   }
@@ -129,4 +132,47 @@ test('红线档位体现在卡面措辞上，且 none 不暗示安全', () => {
   assert.ok(act.includes('直接拨 120'));
   const none = renderHtml(buildCard(load('minimal')), TPL);
   assert.ok(none.includes('这不等于安全'));
+});
+
+test('watch 档卡面不得判断严重度或预后（评审 P0-3）', () => {
+  const watchProfile = {
+    meta: { tier: 'T0' },
+    identity: { name: '示例·测试', age: 70, sex: '女', verified_at: '2026-11-29T19:00:00+08:00' },
+    chief_complaint: { symptom: '发烧一天' },
+    vitals: { temp: 38.6 },
+    medications: { anticoagulant: '没在吃' },
+    allergy: { status: 'none_reported' },
+    history: { conditions: ['高血压'] },
+  };
+  const card = buildCard(watchProfile, { now: '2026-11-29T19:40:00+08:00' });
+  assert.equal(card.redflag.level, 'watch');
+  const html = renderHtml(card, TPL);
+  for (const banned of ['危及生命', '今天之内', '不太严重', '问题不大', '可以观察']) {
+    assert.ok(!html.includes(banned), `watch 卡面出现了「${banned}」—— 这是医生才能下的判断`);
+  }
+  assert.ok(html.includes('尽快就医'));
+  assert.ok(html.includes('这不等于安全'));
+});
+
+test('身份确认有 7 天时效：沿用旧时间戳必须触发警告（评审 P1-11）', () => {
+  const base = load('minimal');
+  const fresh = buildCard(base, { now: '2026-11-30T09:00:00+08:00' });
+  assert.equal(fresh.identity.name_confirmed, true);
+
+  const stale = buildCard(base, { now: '2026-12-20T09:00:00+08:00' });
+  assert.equal(stale.identity.name_confirmed, false, '两周前的确认不能算今天确认过');
+  assert.ok(renderHtml(stale, TPL).includes('未完成身份终确认'));
+
+  const noTime = buildCard({ meta: { tier: 'T0' }, identity: { name: '测试' } });
+  assert.equal(noTime.identity.name_confirmed, false);
+});
+
+test('家属代述必须标注（AGENTS.md 阶段 0 第 3 条）', () => {
+  const card = buildCard(load('standard'), { now: '2026-11-29T19:40:00+08:00' });
+  assert.ok(card.identity.reporter.includes('代述'), `信息提供者未标注代述：${card.identity.reporter}`);
+  const self = buildCard(
+    { ...load('minimal'), identity: { ...load('minimal').identity, reporter: '本人', relation: '' } },
+    { now: '2026-11-29T19:40:00+08:00' },
+  );
+  assert.ok(!self.identity.reporter.includes('代述'), '本人陈述不该标代述');
 });

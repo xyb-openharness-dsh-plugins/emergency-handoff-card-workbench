@@ -37,6 +37,23 @@ const known = new Set((renderSrc.match(/'(\{\{[A-Z0-9_]+\}\})'\s*:/g) || []).map
 const unknown = [...pH].filter((x) => !known.has(x));
 if (unknown.length) errs.push(`模板里有渲染器不认识的占位符（会静默变空白）：${unknown.join(', ')}`);
 
+/* ②b 紧凑模板必须覆盖**渲染器自己生成**的每一个 class
+      只比占位符是不够的：AI 抄紧凑模板时，少一个 .kv-row 就会让整张卡的行塌成一片
+      （评审 P1-9 实测）。
+      注意不能拿完整模板渲染结果来比 —— 那里面还混着模板自己的版式 class（.topbar 等），
+      它们跟渲染器无关。所以用一个"只有占位符、没有版式"的探针模板，把渲染器生成的
+      那部分单独剥出来。 */
+{
+  const { buildCard, renderHtml } = await import('../engine/render.mjs');
+  const sample = JSON.parse(readFileSync(join(ROOT, 'examples', 'full.profile.json'), 'utf8'));
+  const probe = Boolean(true) && pH.size > 0 ? [...pH].join('\n') : '';
+  const html = renderHtml(buildCard(sample, { now: '2026-11-29T19:40:00+08:00' }), probe);
+  const used = new Set([...html.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean));
+  const notStyled = [...used].filter((c) => !new RegExp(`\\.${c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`).test(compact));
+  if (notStyled.length) errs.push(`紧凑模板缺这些 class 的样式（AI 照抄会掉样式）：${notStyled.join(', ')}`);
+  if (used.size < 10) errs.push(`探针只抽到 ${used.size} 个 class，说明探针模板没起作用（本检查就不会发现任何问题）`);
+}
+
 /* ③ VERSION 四处同源 */
 const versionFile = readFileSync(join(ROOT, 'VERSION'), 'utf8').trim();
 const pkgVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;

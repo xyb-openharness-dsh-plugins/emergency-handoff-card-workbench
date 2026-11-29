@@ -5,12 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { RULES, THRESHOLDS, classify } from '../engine/redflags.mjs';
 import { buildCard, renderHtml } from '../engine/render.mjs';
 import { FIELDS } from '../schema/tier-fields.mjs';
 
-const ROOT = join(import.meta.dirname, '..');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DEPLOY = readFileSync(join(ROOT, 'DEPLOY.md'), 'utf8');
 const levelOf = (p) => classify({ identity: { name: '测试' }, ...p }).level;
 const idsOf = (p) => classify({ identity: { name: '测试' }, ...p }).items.map((i) => i.id);
@@ -62,6 +63,21 @@ test('DEPLOY.md 里有每个字段的问法（AI 照着问得出来）', () => {
 test('DEPLOY.md 里有每条红线规则的判据（AI 照着判得出来）', () => {
   const missing = RULES.filter((r) => !DEPLOY.includes(r.match.replace(/\*\*/g, '').replace(/\|/g, '／').trim())).map((r) => r.id);
   assert.deepEqual(missing, [], `DEPLOY.md 缺这些规则的判据：${missing.join('、')}`);
+});
+
+test('关键词型规则的 match 由 keywords 派生（文档与代码不会各写一份）—— 评审 P1-7', () => {
+  for (const rule of RULES) {
+    if (!rule.keywords?.length) continue;
+    assert.ok(rule.match.includes('（关键词：'), `${rule.id} 的 match 没有派生关键词表`);
+    for (const kw of rule.keywords) {
+      assert.ok(rule.match.includes(kw), `${rule.id} 的 keywords 里有「${kw}」，但 match 里没有 —— 文档会漏掉这个说法`);
+    }
+  }
+  // 反向：DEPLOY 确实把关键词表印出来了（派生之后自动同步）
+  for (const rule of RULES) {
+    if (!rule.keywords?.length) continue;
+    assert.ok(DEPLOY.includes(rule.keywords[0]), `DEPLOY 没印 ${rule.id} 的关键词`);
+  }
 });
 
 test('DEPLOY.md 里的阈值数字与代码逐字一致', () => {

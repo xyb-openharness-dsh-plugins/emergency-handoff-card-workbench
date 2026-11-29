@@ -348,6 +348,13 @@
           "description": "平时就诊/本次目标医院；注明是否有卒中中心、胸痛中心、急诊内镜能力"
         }
       }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "引擎回填的缺口清单（未记录字段的显示名）。**勿手写**——它由 engine/integrity.mjs 计算，手写等于让分数骗人。"
     }
   }
 }

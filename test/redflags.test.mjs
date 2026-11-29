@@ -7,7 +7,7 @@
 //      —— 没有元断言，「用例全绿」可能只是用例没站在分界线上。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, hasKw, num, THRESHOLDS, RULES, LEVEL_META } from '../engine/redflags.mjs';
+import { classify, hasKw, findKw, num, parseBP, THRESHOLDS, RULES, LEVEL_META } from '../engine/redflags.mjs';
 
 const P = (patch) => ({ identity: { name: '测试' }, ...patch });
 const levelOf = (profile) => classify(profile).level;
@@ -63,13 +63,25 @@ test('无效数值一律不触发任何规则，也不抛异常', () => {
   }
 });
 
-test('num() 先挡空值再转数字（Number(null)===0 陷阱）', () => {
+test('num() 先挡空值再转数字（Number(null)===0 陷阱），且拒绝血压二元组', () => {
   assert.equal(num(null), null);
   assert.equal(num(''), null);
   assert.equal(num('  '), null);
-  assert.equal(num('120/80'), 12080); // 这不是我们想要的输入，但不能崩
+  assert.equal(num('120/80'), null, '「120/80」是二元组不是单值，拼成 12080 会让血压规则误报');
   assert.equal(num('38.5℃'), 38.5);
   assert.equal(num(38.5), 38.5);
+});
+
+test('parseBP 能拆开「160/90」这类常见写法', () => {
+  assert.deepEqual(parseBP('160/90', null), { sbp: 160, dbp: 90 });
+  assert.deepEqual(parseBP('160 / 90 mmHg', null), { sbp: 160, dbp: 90 });
+  assert.deepEqual(parseBP(155, 95), { sbp: 155, dbp: 95 });
+  assert.deepEqual(parseBP('高', 'unknown'), { sbp: null, dbp: null });
+});
+
+test('血压写成「190/120」也必须触发（不能被二元组吞掉）', () => {
+  assert.equal(levelOf(P({ vitals: { sbp: '190/120' }, chief_complaint: { symptom: '头痛' } })), 'act');
+  assert.equal(levelOf(P({ vitals: { sbp: '120/80' }, chief_complaint: { symptom: '嗓子干' } })), 'none');
 });
 
 /* ── act 级规则逐条验证（有症状描述才成立） ──────────────── */
@@ -111,27 +123,56 @@ test('前置否定词不算命中（否则会把"没有呕吐"报成呕血）', 
   assert.equal(levelOf(P({ chief_complaint: { symptom: '没有胸痛，也没有喘不上气' } })), 'none');
 });
 
+test('否定式陈述不得被判成阳性（含正则分支）—— 评审 P0-5', () => {
+  for (const s of ['没有吐血', '没有呕血', '没有解黑便', '未呕血', '无黑便', '否认吐血', '不伴有黑便']) {
+    assert.equal(levelOf(P({ chief_complaint: { symptom: s } })), 'none', `「${s}」被判成了阳性`);
+  }
+  // 阳性对照：同样的词去掉否定，必须触发 —— 否则上面的「全 none」只是因为规则坏了
+  assert.equal(levelOf(P({ chief_complaint: { symptom: '吐血了' } })), 'act');
+  assert.equal(levelOf(P({ chief_complaint: { symptom: '解黑便两次' } })), 'act');
+});
+
+test('单字「不」不再吞掉真实症状（「我不舒服，胸痛」）—— 评审 P0-4', () => {
+  assert.equal(findKw('我不舒服，胸痛', '胸痛'), 5);
+  assert.equal(levelOf(P({ chief_complaint: { symptom: '我不舒服，胸痛，出冷汗' } })), 'act');
+});
+
+test('常见口语能命中 act（评审给的五条原话）', () => {
+  const cases = ['胸痛2小时了', '胸痛，出冷汗', '胸口压着块石头，喘不上气', '右边手脚动不了', '人有点迷糊，叫他反应慢'];
+  for (const s of cases) assert.equal(levelOf(P({ chief_complaint: { symptom: s } })), 'act', `「${s}」没被判成 act`);
+});
+
+test('胸痛只有位置词、没有危险特征时不升到 act（避免把所有"有点胸闷"都送急诊）', () => {
+  assert.equal(levelOf(P({ chief_complaint: { symptom: '胸口有点闷，坐下歇会儿好多了' } })), 'none');
+});
+
 /* ── ③ 元断言：边界点必须真的能区分对错 ─────────────────── */
 
-test('元断言：把 >= 改成 > 会让边界用例变红（证明用例站在分界线上）', () => {
+test('元断言：规则真的读了阈值常量（改常量必须改变结论）', () => {
+  const origin = THRESHOLDS.TEMP_FEVER;
+  try {
+    THRESHOLDS.TEMP_FEVER = 39.5;
+    assert.equal(levelOf(P({ vitals: { temp: 38.5 } })), 'none', '规则没读常量，改常量不生效 —— 说明数字是写死在规则里的');
+    assert.equal(levelOf(P({ vitals: { temp: 39.6 } })), 'watch');
+  } finally {
+    THRESHOLDS.TEMP_FEVER = origin;
+  }
+  assert.equal(levelOf(P({ vitals: { temp: 38.5 } })), 'watch', '常量恢复后行为必须回原样');
+});
+
+test('元断言：边界点必须真的能区分 >= 与 >', () => {
+  const T = THRESHOLDS;
   const ge = (v, t) => v >= t;
   const gt = (v, t) => v > t;
-  const le = (v, t) => v <= t;
-  const lt = (v, t) => v < t;
-  const T = THRESHOLDS;
-
-  // 在分界点上，两种写法必须给出不同结论；若相同，说明这条用例根本没站在分界线上，
-  // 那么引擎里把 >= 改成 > 也不会被抓住 —— 这是「用例全绿但没闸门」的典型死法。
+  // 若两者在分界点上相同，说明用例根本没站在分界线上，改实现也不会被抓住
   assert.notEqual(ge(T.TEMP_FEVER, T.TEMP_FEVER), gt(T.TEMP_FEVER, T.TEMP_FEVER), '体温边界点不具区分力');
-  assert.notEqual(gt(T.HR_HIGH, T.HR_HIGH), ge(T.HR_HIGH, T.HR_HIGH), '心率高边界点不具区分力');
-  assert.notEqual(lt(T.HR_LOW, T.HR_LOW), le(T.HR_LOW, T.HR_LOW), '心率低边界点不具区分力');
-  assert.notEqual(lt(T.SPO2_LOW, T.SPO2_LOW), le(T.SPO2_LOW, T.SPO2_LOW), '血氧边界点不具区分力');
   assert.notEqual(ge(T.SBP_CRISIS, T.SBP_CRISIS), gt(T.SBP_CRISIS, T.SBP_CRISIS), '收缩压边界点不具区分力');
+  assert.notEqual(gt(T.HR_HIGH, T.HR_HIGH), ge(T.HR_HIGH, T.HR_HIGH), '心率高边界点不具区分力');
   assert.notEqual(ge(T.GLUCOSE_LOW, T.GLUCOSE_LOW), gt(T.GLUCOSE_LOW, T.GLUCOSE_LOW), '血糖低边界点不具区分力');
 
-  // 引擎在分界线上给的是「命中」：一旦有人把 >= 改成 >，这两条会立刻红。
+  // 引擎在分界线上给「命中」：把 >= 改成 > 会立刻红
   assert.equal(levelOf(P({ vitals: { temp: T.TEMP_FEVER } })), 'watch');
-  assert.equal(levelOf(P({ vitals: { sbp: T.SBP_CRISIS }, chief_complaint: { symptom: '剧烈头痛' } })), 'act');
+  assert.equal(levelOf(P({ vitals: { spo2: T.SPO2_LOW } })), 'none');
 });
 
 /* ── 档位合成与可解释性 ─────────────────────────────────── */
@@ -150,11 +191,12 @@ test('多档同时命中时取最高档，但所有命中项都要保留', () =>
   assert.ok(r.items.every((i) => i.why && i.why.length > 0), '每条命中都必须能解释为什么');
 });
 
-test('未命中时给 none，且措辞不能暗示「安全」', () => {
+test('未命中时给 none，且措辞必须带「不等于安全」', () => {
   const r = classify(P({ chief_complaint: { symptom: '嗓子有点干' } }));
   assert.equal(r.level, 'none');
   assert.equal(r.items.length, 0);
-  assert.ok(!/安全|没事|放心/.test(LEVEL_META.none.label), 'none 档文案不许暗示安全');
+  assert.ok(LEVEL_META.none.label.includes('不等于安全'), 'none 档文案必须显式写「不等于安全」');
+  assert.ok(!/没事|放心|问题不大/.test(LEVEL_META.none.label), 'none 档不许用安慰性措辞');
 });
 
 test('规则表结构完整：id 唯一、有 scope、有可执行判据', () => {

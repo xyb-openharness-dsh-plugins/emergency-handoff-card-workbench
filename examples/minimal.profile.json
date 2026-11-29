@@ -8,7 +8,7 @@
   },
   "synthetic": true,
   "identity": {
-    "name": "示例·王秀兰",
+    "name": "示例·张三",
     "age": 82,
     "sex": "女",
     "reporter": "女儿",
@@ -27,6 +27,8 @@
     "items": []
   },
   "history": {
-    "conditions": ["高血压（吃了十年降压药，具体药名记不清）"]
+    "conditions": [
+      "高血压（吃了十年降压药，具体药名记不清）"
+    ]
   }
 }

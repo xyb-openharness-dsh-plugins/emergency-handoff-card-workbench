@@ -7,11 +7,11 @@
 
 import { FIELDS, SECTION_ORDER, SECTION_TITLES, TIER_META, fieldsForTier, FIELD_BY_KEY } from '../schema/tier-fields.mjs';
 import { checkIntegrity, isFilled } from './integrity.mjs';
-import { classify, LEVEL_META, num } from './redflags.mjs';
+import { classify, LEVEL_META, num, parseBP } from './redflags.mjs';
 
 export const MISSING = '未记录';
 
-export const VERSION = '0.2.1';
+export const VERSION = '0.2.2';
 
 /** 固定免责：每次出卡都带，不依赖档案内容。 */
 export const DISCLAIMER =
@@ -68,8 +68,7 @@ function fmtAllergy(a) {
 function fmtVitals(v) {
   if (!v || typeof v !== 'object') return MISSING;
   const parts = [];
-  const sbp = num(v.sbp);
-  const dbp = num(v.dbp);
+  const { sbp, dbp } = parseBP(v.sbp, v.dbp);
   if (sbp != null || dbp != null) parts.push(`血压 ${sbp ?? '—'}/${dbp ?? '—'} mmHg`);
   const hr = num(v.hr);
   if (hr != null) parts.push(`心率 ${hr} 次/分`);
@@ -104,8 +103,10 @@ const FORMATTERS = {
     const r = p.identity?.reporter;
     const rel = p.identity?.relation;
     if (!isFilled(r) && !isFilled(rel)) return MISSING;
-    if (isFilled(r) && isFilled(rel) && !String(r).includes(String(rel))) return `${r}（${rel}）`;
-    return String(r || rel);
+    let out = isFilled(r) && isFilled(rel) && !String(r).includes(String(rel)) ? `${r}（${rel}）` : String(r || rel);
+    // 代述必须标出来：医生据此判断信息可靠度（AGENTS.md 阶段 0 第 3 条）
+    if (!/本人|患者自己/.test(out)) out += '（代述）';
+    return out;
   },
   'medications.anticoagulant': (p) => joinList(p.medications?.anticoagulant) || MISSING,
   'medications.regular': (p) => joinList(p.medications?.regular) || MISSING,
@@ -141,6 +142,22 @@ export const HOT_KEYS = [
   { id: 'conditions', key: 'history.conditions' },
 ];
 
+/**
+ * 身份确认的时效。**"上周确认过是同一个人"不能代替"今天确认"。**
+ * 只看有没有时间戳会被"沿用旧档案"绕过（评审 P1-11），所以加 7 天有效期。
+ */
+export const CONFIRM_TTL_DAYS = 7;
+
+export function isRecentlyConfirmed(profile, refTime) {
+  const v = profile?.identity?.verified_at;
+  if (!isFilled(v)) return false;
+  const t = new Date(String(v)).getTime();
+  if (Number.isNaN(t)) return false;
+  const now = refTime ? new Date(refTime).getTime() : Date.now();
+  if (Number.isNaN(now)) return false;
+  return now - t <= CONFIRM_TTL_DAYS * 86400_000;
+}
+
 export function buildCard(profile, opts = {}) {
   const tier = opts.tier || profile.meta?.tier || 'T0';
   const integrity = checkIntegrity(profile, tier);
@@ -153,12 +170,14 @@ export function buildCard(profile, opts = {}) {
 
   // 分区：按 SECTION_ORDER 排，空分区不出现（避免"整块未记录"占版面）。
   //
-  // 两类不重复呈现：
+  // 三类不重复呈现：
   //   ① 首屏三件已单独呈现；
-  //   ② 身份字段由顶层 `identity` 对象承载（卡面顶部的大字号姓名 + 徽标条）。
+  //   ② 身份字段由顶层 `identity` 对象承载（卡面顶部的大字号姓名 + 徽标条）；
+  //   ③ 就医去向由「急救预案」右侧那一格承载（`redline.target_hospital`）。
   // 同一句话在卡上出现两次，医生会以为漏了什么 —— 而卡面空间在急诊场景里很贵。
   const hotKeys = new Set(HOT_KEYS.map((h) => h.key));
-  const sections = SECTION_ORDER.filter((sid) => sid !== 'identity')
+  const RENDERED_ELSEWHERE = new Set(['identity', 'contact']);
+  const sections = SECTION_ORDER.filter((sid) => !RENDERED_ELSEWHERE.has(sid))
     .map((sid) => {
       const rows = visible
         .filter((f) => f.section === sid && !hotKeys.has(f.key))
@@ -175,7 +194,7 @@ export function buildCard(profile, opts = {}) {
   });
 
   const name = isFilled(profile.identity?.name) ? String(profile.identity.name).trim() : MISSING;
-  const nameConfirmed = isFilled(profile.identity?.verified_at);
+  const nameConfirmed = isRecentlyConfirmed(profile, opts.now);
 
   return {
     meta: {
@@ -242,7 +261,7 @@ function redflagHtml(card) {
     level === 'act'
       ? `<b>${esc(summary)}</b> —— 下面这些表现已经出现，不要再等，直接拨 120。`
       : level === 'watch'
-        ? `<b>${esc(summary)}</b> —— 不是立刻危及生命，但今天之内要见到医生；期间每 2 小时复测一次。`
+        ? `<b>${esc(summary)}</b> —— 尽快就医；在见到医生之前每 2 小时复测一次。<b>这不等于安全</b>，症状加重或出现下列任一条，立刻拨 120。`
         : `<b>${esc(summary)}</b> —— 这不等于安全。症状一变、或出现下方任一条，立刻拨 120。`;
   const list = items.length
     ? `<ul class="rf-list">${items.map((it) => `<li><span class="rf-lv ${it.level}">${it.level === 'act' ? '立即' : '关注'}</span>${esc(it.label)}<em>${esc(it.why)}</em></li>`).join('')}</ul>`
@@ -282,7 +301,7 @@ function gapsHtml(card) {
 
 function identityWarn(card) {
   if (card.identity.name_confirmed) return '';
-  return `<div class="warn-band">⚠ 本次未完成身份终确认（缺少确认时间）。使用前请本人/家属再次核对姓名是否为本人，避免把他人病史出示给医生。</div>`;
+  return `<div class="warn-band">⚠ 本次未完成身份终确认（没有确认时间，或上次确认已超过 ${CONFIRM_TTL_DAYS} 天）。使用前请本人/家属再次核对姓名是否为本人，避免把他人病史出示给医生。</div>`;
 }
 
 /**

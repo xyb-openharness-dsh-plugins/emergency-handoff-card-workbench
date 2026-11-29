@@ -18,7 +18,7 @@
 
 - 路径 A 的规则**不是**让模型心算，而是**查表**：`DEPLOY.md` 内嵌红线阈值表与字段表，模型只做「取值 → 查行 → 抄列」。
 - 路径 B 是同一张表的代码实现，两者由 `test/parity.test.mjs` 断言「表与代码逐行一致」。
-- **判据**：`docs/PROFESSIONAL-BASELINE.md` 中的阈值表被 `engine/redflags.mjs` 以数据结构引用，且 `test/parity.test.mjs` 解析该文档并与代码比对，不一致即失败。
+- **判据**：`engine/redflags.mjs` 的 `THRESHOLDS`（出处见 `docs/RED-FLAGS.md`）被 `engine/redflags.mjs` 以数据结构引用，且 `test/parity.test.mjs` 解析该文档并与代码比对，不一致即失败。
 
 ### D2 · 三档信息层级（T0/T1/T2）
 
@@ -26,8 +26,8 @@
 
 | 档 | 名称 | 字段数 | 用时 | 定位 |
 | --- | --- | --- | --- | --- |
-| **T0** | 一分钟卡 | 7 | ≤3 分钟 | 急诊走廊里能立刻出的那一张 |
-| **T1** | 标准卡 | 13 | 8–10 分钟 | 住院/转院交接用 |
+| **T0** | 一分钟卡 | 8 | ≤3 分钟 | 急诊走廊里能立刻出的那一张 |
+| **T1** | 标准卡 | 12 | 8–10 分钟 | 住院/转院交接用 |
 | **T2** | 完整卡 | 20 | 20 分钟+ | 慢病家庭长期维护 |
 
 - 层级单调：T1 ⊇ T0，T2 ⊇ T1。**判据**：`test/tiers.test.mjs` 断言字段集合的包含关系与基数。
@@ -99,7 +99,7 @@ card
 
 | ID | 判据 | 命令 | 期望 |
 | --- | --- | --- | --- |
-| AC-1 | 三档字段集合单调且基数正确（7/13/20） | `node --test test/tiers.test.mjs` | 全绿 |
+| AC-1 | 三档字段集合单调且基数正确（8/12/20） | `node --test test/tiers.test.mjs` | 全绿 |
 | AC-2 | T0 样例可出卡且缺口非空 | `node scripts/build-card.mjs examples/minimal.profile.json` | exit 0，`meta.tier=T0`，`gaps.length>0` |
 | AC-3 | 未记录字段渲染为「未记录」，无留白 | `node --test test/render.test.mjs` | 断言 HTML 中 `>未记录<` 计数 = 缺口数 |
 | AC-4 | 红线边界值正确 | `node --test test/redflags.test.mjs` | 含边界/无效值/元断言，全绿 |
@@ -107,7 +107,7 @@ card
 | AC-6 | 患者可见文案无禁词 | `node scripts/check-wording.mjs` | 0 命中 |
 | AC-7 | 仓库无真实患者信息 | `node scripts/check-sensitive.mjs --all --history` | 0 命中 |
 | AC-8 | 二维码内容 = README 声明链接 | `node scripts/check-qr.mjs` | 逐字一致 |
-| AC-9 | `DEPLOY.md` 自包含（不引用仓库其他路径） | `node scripts/check-selfcontained.mjs` | 0 处跨文件引用 |
+| AC-9 | `DEPLOY.md` 自包含（不引用仓库其他路径） | `node scripts/check-selfcontained.mjs` | 0 处跨文件指路 + 8 条 120 原文齐全 |
 | AC-10 | 全链路一键 | `npm run verify` | exit 0 |
 
 ## 4. 实施顺序

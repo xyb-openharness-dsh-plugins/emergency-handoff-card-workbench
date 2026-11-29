@@ -38,11 +38,17 @@ export function isFilled(v) {
   if (typeof v === 'boolean') return true;
   if (Array.isArray(v)) return v.filter((x) => isFilled(x)).length > 0;
   if (typeof v === 'object') {
-    // allergy：三态字段，unknown 才是没问出来
-    if ('status' in v) return v.status !== 'unknown' && v.status != null;
-    // vitals：至少要有一个真实数值
-    if (['sbp', 'dbp', 'hr', 'temp', 'spo2', 'glucose'].some((k) => k in v)) {
-      return Object.values(v).some((x) => isFilled(x));
+    // allergy：三态字段。known 必须真的写出药名才算填了 —— 「说过敏但说不出对什么过敏」
+    // 对医生没有用，而卡面会显示「未记录」，两处不一致就是分数骗人（评审 P1-12）。
+    if ('status' in v) {
+      if (!v.status || v.status === 'unknown') return false;
+      if (v.status === 'known') return isFilled(v.items);
+      return true; // none_reported：「家属确认没有过敏」是有价值的信息
+    }
+    // vitals：必须有一个真实数值。只有 measured_at（"今天 8 点量的"）不算量过。
+    const VITAL_KEYS = ['sbp', 'dbp', 'hr', 'temp', 'spo2', 'glucose'];
+    if (VITAL_KEYS.some((k) => k in v) || 'measured_at' in v) {
+      return VITAL_KEYS.some((k) => isFilled(v[k]));
     }
     // labs：日期或任一数值
     if ('date' in v || 'values' in v) {

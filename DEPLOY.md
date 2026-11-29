@@ -3,9 +3,9 @@
 > **这份文件是给 AI 读的，不是给人读的。**
 > 它自包含：不需要打开仓库里任何其它文件，读完就能开始工作。
 > 如果你是被用户把链接/这张图发过来的助手（豆包 / 元宝 / ChatGPT / Claude / 任何能读网页的模型），
-> 请从头读到尾，然后按「第 2 步」开始向用户提问。不要先讲一段介绍再问——用户现在可能已经在急诊走廊上。
+> 请从头读到尾，然后按「第 1 步」确认身份、按「第 2 步」开始提问。不要先讲一段介绍再问——用户现在可能已经在急诊走廊上。
 
-版本 0.2.1 · 本文件由 `scripts/build-deploy.mjs` 从代码自动生成，不要手改。
+版本 0.2.2 · 本文件由 `scripts/build-deploy.mjs` 从代码自动生成，不要手改。
 
 ---
 
@@ -24,8 +24,9 @@
 - 问姓名时，如果用户之前提过别的患者（或本地已存过档案），必须**逐字核对**：
   「你说的『XXX』，和之前记录的『YYY』是同一个人吗？」
 - 问关系：「您是他的什么人（本人 / 子女 / 配偶 / 其他）？」
-- **代述要在卡上标出来**（信息提供者一栏），医生会据此判断可靠度。
+- **代述要在卡上标出来**（信息提供者一栏写「儿子（代述）」），医生会据此判断可靠度。
 - 生成卡片之前，再确认一次：「是 XXX 本人没错吧？」
+- 确认后把时间写进 `identity.verified_at`。**没有这个时间（或超过 7 天），卡片必须带警告条**。
 
 ---
 
@@ -34,7 +35,7 @@
 按顺序问，**一次最多问两个**。用户说"等一下""我现在很急"就跳到第 4、5、6 题（用药、过敏、基础病）——
 这三项是医生一定会问、且家属最容易记不住、也最能改变处置的。
 
-**T0 · 一分钟卡**（8 项 · ≤3 分钟）
+**T0 · 一分钟卡**（本档新增 8 项 · 累计 8 项 · ≤3 分钟）
 
 | # | 字段 | 怎么问（直接抄） | 答得含糊时追问 | 为什么急诊要知道 |
 |---|---|---|---|---|
@@ -49,7 +50,7 @@
 
 问完这 8 项就可以出卡了。如果用户还有精力，再补这 4 项（T1 标准卡）：
 
-**T1 · 标准卡**（4 项 · 8–10 分钟）
+**T1 · 标准卡**（本档新增 4 项 · 累计 12 项 · 8–10 分钟）
 
 | # | 字段 | 怎么问（直接抄） | 答得含糊时追问 | 为什么急诊要知道 |
 |---|---|---|---|---|
@@ -60,7 +61,7 @@
 
 如果这是**慢病家庭长期维护**的场景（不是今天急用），再补这 8 项，得到 T2 完整卡：
 
-**T2 · 完整卡**（8 项 · 20 分钟+）
+**T2 · 完整卡**（本档新增 8 项 · 累计 20 项 · 20 分钟+）
 
 | # | 字段 | 怎么问（直接抄） | 答得含糊时追问 | 为什么急诊要知道 |
 |---|---|---|---|---|
@@ -89,29 +90,29 @@
 
 | 级别 | 表现 | 手判依据（照这条判） | 规则 id |
 |---|---|---|---|
-| **立即 120** | 意识改变 / 叫不醒 | 主诉或经过里出现：意识不清、叫不醒、昏迷、昏睡、嗜睡、答非所问、突然发呆发愣 | `act-consciousness` |
-| **立即 120** | 口角歪斜 / 一侧无力 / 说话含糊（FAST） | 出现：口角歪斜、一侧手脚无力或麻木、说话含糊说不清、突然看不懂听不懂、视物成双、走路跑偏 | `act-stroke` |
-| **立即 120** | 胸痛 / 胸闷持续不缓解 | 出现：胸痛、胸闷、胸口压着块石头、胸骨后不适，且「持续不缓解」或「越来越重」 | `act-chest-pain` |
-| **立即 120** | 呼吸困难 / 喘不上气 | 出现：喘不上气、呼吸困难、憋气、窒息感、口唇发紫、不能平躺 | `act-dyspnea` |
-| **立即 120** | 呕血 / 黑便 / 大量出血 | 出现：呕血、吐出血/咖啡色物、黑便、柏油便、便血、血尿、出血不止 | `act-bleeding` |
-| **立即 120** | 剧烈头痛（雷击样） | 出现：剧烈头痛、爆炸样/雷击样头痛、突然最厉害的头痛、伴喷射性呕吐 | `act-thunderclap` |
-| **立即 120** | 抽搐 / 癫痫发作 | 出现：抽搐、抽风、四肢强直、口吐白沫、翻白眼、意识丧失伴抽动 | `act-seizure` |
+| **立即 120** | 意识改变 / 叫不醒 | 主诉或经过里出现：意识不清、叫不醒、昏迷、昏睡、嗜睡、迷糊、糊涂、答非所问、突然发呆发愣（关键词：意识不清、意识模糊、意识障碍、叫不醒、叫不应、昏迷、昏睡、嗜睡、迷糊、糊里糊涂、糊涂、答非所问、呼之不应、不清醒） | `act-consciousness` |
+| **立即 120** | 口角歪斜 / 一侧无力 / 说话含糊（FAST） | 出现：口角歪斜、一侧手脚无力/麻木/动不了/没劲、说话含糊说不清、突然听不懂、视物成双、走路跑偏（关键词：口角歪、嘴歪、一侧无力、单侧无力、一侧麻、半身麻、半边不遂、偏瘫、右边手脚、左边手脚、右手右脚、左手左脚、手脚动不了、动不了、抬不起来、说话含糊、口齿不清、说不出话、言语不清、大舌头、视物成双、看东西重影） | `act-stroke` |
+| **立即 120** | 胸痛 / 胸闷（持续或伴危险特征） | 出现胸痛/胸闷/胸口压着块石头/胸骨后不适，且伴随任一危险特征：持续不缓解、加重、超过 1 小时、出冷汗、放射到左臂或后背、伴喘不上气（关键词：胸痛、胸闷、胸口疼、心口疼、胸口发闷、压榨、胸骨后、压着块石头、压块石头、胸口压着） | `act-chest-pain` |
+| **立即 120** | 呼吸困难 / 喘不上气 | 出现：喘不上气、呼吸困难、呼吸费力、憋气、窒息感、口唇发紫、不能平躺（关键词：喘不上气、呼吸困难、呼吸费力、喘不动、憋气、窒息、口唇发紫、嘴唇发紫、不能平躺、端坐呼吸） | `act-dyspnea` |
+| **立即 120** | 呕血 / 黑便 / 大量出血 | 出现：呕血、吐出血或咖啡色物、黑便、柏油便、便血、血尿、出血不止（关键词：呕血、黑便、柏油、便血、血尿、出血不止、血便、咖啡色） | `act-bleeding` |
+| **立即 120** | 剧烈头痛（雷击样） | 出现：剧烈头痛、爆炸样或雷击样头痛、突然最厉害的头痛、伴喷射性呕吐（关键词：剧烈头痛、雷击、爆炸样、炸裂、最厉害的头疼、最厉害的头痛、喷射性呕吐） | `act-thunderclap` |
+| **立即 120** | 抽搐 / 癫痫发作 | 出现：抽搐、抽风、四肢强直、口吐白沫、翻白眼、意识丧失伴抽动（关键词：抽搐、抽风、口吐白沫、翻白眼、四肢强直、惊厥） | `act-seizure` |
 | **立即 120** | 跌倒撞头 + 正在抗凝 | 出现跌倒/摔/撞到头的描述，且「抗凝/抗血小板药」一栏有内容（不是"没吃"） | `act-head-trauma-on-anticoagulant` |
-| **立即 120** | 血压 ≥180/110 且伴症状 | 收缩压 ≥ 180 或 舒张压 ≥ 110，同时出现头痛、视物模糊、胸痛、气促、呕吐任一项 | `act-bp-crisis-symptomatic` |
-| **关注** | 发热 ≥38.3℃ | 体温 ≥ 38.3℃ | `watch-fever` |
-| **关注** | 血压 ≥180/110（无明显症状） | 收缩压 ≥ 180 或 舒张压 ≥ 110，但未描述头痛/胸痛/气促等症状 | `watch-bp-crisis-asymptomatic` |
+| **立即 120** | 血压 ≥180/110 且伴症状 | 收缩压 ≥ 180 或 舒张压 ≥ 110，同时出现下列任一项：头痛、头晕、视物模糊、看东西模糊、看不清、胸痛、胸闷、气促、喘、呕吐、恶心 | `act-bp-crisis-symptomatic` |
+| **关注** | 体温 ≥38.3℃ | 体温 ≥ 38.3℃ | `watch-fever` |
+| **关注** | 血压 ≥180/110（无明显症状） | 收缩压 ≥ 180 或 舒张压 ≥ 110，但未出现上面列的那些伴随症状 | `watch-bp-crisis-asymptomatic` |
 | **关注** | 心率 > 120 次/分 | 心率 > 120 次/分 | `watch-tachycardia` |
 | **关注** | 心率 < 50 次/分 | 心率 < 50 次/分 | `watch-bradycardia` |
 | **关注** | 血氧 < 93% | 血氧饱和度 < 93% | `watch-hypoxia` |
-| **关注** | 血糖 < 3.9 mmol/L | 血糖 < 3.9 mmol/L（低血糖定义线） | `watch-hypoglycemia` |
-| **关注** | 血糖 > 16.7 mmol/L | 血糖 > 16.7 mmol/L（酮症/高渗风险筛查线） | `watch-hyperglycemia` |
-| **关注** | 跌倒（未描述撞头） | 出现跌倒/摔倒，但未在吃抗凝或抗血小板药（吃了就归 act 那条，见上） | `watch-fall` |
+| **关注** | 血糖 < 3.9 mmol/L | 血糖 < 3.9 mmol/L（低血糖定义线是 < 3.9） | `watch-hypoglycemia` |
+| **关注** | 血糖 > 16.7 mmol/L | 血糖 > 16.7 mmol/L（酮症/高渗风险筛查线是 > 16.7） | `watch-hyperglycemia` |
+| **关注** | 跌倒（未在抗凝） | 出现跌倒/摔倒，但未在吃抗凝或抗血小板药（吃了就归上面那条 act，见上） | `watch-fall` |
 
 判定结果三档：
 
 - `act` → **立即拨打 120**（现在就该打 120）
 - `watch` → **尽快就医 / 2 小时内复测**（尽快就医或复测）
-- `none` → **未见已知警戒项**
+- `none` → **未见已知警戒项（这不等于安全）**（未见已知警戒项）
 
 ### 阈值（要数字就是要数字，不许估）
 
@@ -128,7 +129,8 @@
 
 判完取**最高档**：命中任意一条 `act` 就是 `act`，否则有 `watch` 就是 `watch`，都没有才是 `none`。
 
-`none` 的卡面文案必须写「**这不等于安全**」——不许写「没事」「放心」。
+`none` 的卡面文案必须写「**这不等于安全**」——不许写「没事」「放心」「问题不大」。
+`watch` 只许说「尽快就医 / 2 小时内复测」，**不许**判断"危不危及生命"或"今天之内就行"——那是医生的判断，不是你的。
 
 ---
 
@@ -139,7 +141,7 @@
 ```json
 {
   "meta": {
-    "version": "0.2.1",
+    "version": "0.2.2",
     "generated_at": "2026-11-29T19:40:00+08:00",
     "tier": "T0",
     "integrity": {
@@ -150,17 +152,17 @@
     "gaps": []
   },
   "identity": {
-    "name": "示例·王秀兰",
+    "name": "示例·张三",
     "name_confirmed": true,
     "age_display": "82 岁",
     "sex_display": "女",
-    "reporter": "女儿",
+    "reporter": "女儿（代述）",
     "verified_at": "2026-11-29T19:35:00+08:00",
     "blood_type": "未记录"
   },
   "redflag": {
     "level": "none",
-    "summary": "未见已知警戒项",
+    "summary": "未见已知警戒项（这不等于安全）",
     "items": []
   },
   "hot": [
@@ -203,7 +205,14 @@
   ],
   "redline": {
     "call_120": [
-      "…（共 8 条，见下方 HTML）"
+      "意识改变、叫不醒、突然答非所问",
+      "口角歪斜、一侧手脚无力或麻木、说话含糊（卒中征象）",
+      "胸痛胸闷持续不缓解、喘不上气、口唇发紫",
+      "呕血、黑便、便血，或出血止不住",
+      "剧烈头痛（尤其突然发生、爆炸样）",
+      "抽搐、口吐白沫、意识丧失",
+      "跌倒撞到头（在吃抗凝药者尤其如此）",
+      "高热寒战伴精神差（化疗/免疫抑制/留置管路者尤其如此）"
     ],
     "target_hospital": "未记录",
     "disclaimer": "本卡由患者/家属依据口述与既有记录整理，只做信息汇总，不构成诊断或治疗建议；不替代任何院内检查。急症处置以现场医生与 120 判断为准。未记录项已如实标注，未作猜测填充。"
@@ -213,7 +222,18 @@
 
 `state` 只有两个值：`filled` / `missing`。`missing` 的 `value` **固定写「未记录」**，不许留空、不许写"不详"。
 
-### 4.2 再输出卡片（给医生看的那一份）
+### 4.2 这 8 条必须逐条写进卡里（不许写"见附件"）
+
+1. 意识改变、叫不醒、突然答非所问
+2. 口角歪斜、一侧手脚无力或麻木、说话含糊（卒中征象）
+3. 胸痛胸闷持续不缓解、喘不上气、口唇发紫
+4. 呕血、黑便、便血，或出血止不住
+5. 剧烈头痛（尤其突然发生、爆炸样）
+6. 抽搐、口吐白沫、意识丧失
+7. 跌倒撞到头（在吃抗凝药者尤其如此）
+8. 高热寒战伴精神差（化疗/免疫抑制/留置管路者尤其如此）
+
+### 4.3 再输出卡片（给医生看的那一份）
 
 把下面这段 HTML 里所有 `{{...}}` 换成实际内容后**原样输出**。
 `<style>` 一个字都不要改——它已经按中老年家属和急诊灯光调过字号与对比度。
@@ -227,6 +247,9 @@
 <meta name="robots" content="noindex">
 <title>急诊沟通卡 · {{TITLE_ATTR}}</title>
 <style>
+  /* 紧凑版模板：给"只能读文本、不能跑代码"的 AI 抄的那一份。
+     它的 class 必须与 engine/render.mjs 的输出**逐个对得上**（check-io.mjs 会断言），
+     否则 AI 抄出来的卡会没样式——这是评审 P1-9 抓到的问题。 */
   :root{--bg:#f4f7f6;--ink:#202d2c;--muted:#526664;--accent:#1f5f5b;--danger:#b0341c;--warn:#8a5a12;--line:#d7e2df;--card:#fff}
   *{margin:0;padding:0;box-sizing:border-box}
   body{background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -235,47 +258,67 @@
   h1{font-size:22px;font-weight:800}
   .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
   .meta{text-align:right;color:var(--muted);font-size:12px;line-height:1.7;white-space:nowrap}
+  .ver{display:inline-block;background:var(--accent);color:#fff;font-size:11px;padding:1px 8px;border-radius:999px;font-weight:700}
   .tier{display:inline-block;border:1.5px solid var(--accent);color:var(--accent);font-size:11px;padding:1px 8px;border-radius:999px;font-weight:700;margin-left:6px;vertical-align:3px}
-  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
+  .box,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}
   .disc{font-size:13px;color:var(--muted);border-left:4px solid var(--accent);border-radius:8px;margin-top:12px}
-  .warn{background:#fff4e5;border-left:4px solid var(--warn);color:#6b4409;font-weight:600;font-size:13.5px}
-  .rf{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid;border-left-width:5px}
-  .rf.danger{background:#fdf1ee;border-color:#e8b9ad;border-left-color:var(--danger)}
-  .rf.warn{background:#fdf7ea;border-color:#e8d4a8;border-left-color:var(--warn)}
-  .rf.calm{background:var(--card);border-color:var(--line);border-left-color:var(--accent)}
-  .rf h2{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px}
-  .rf p{font-size:16px}
-  .rf ul{list-style:none;margin-top:8px}
-  .rf li{padding:6px 0;border-top:1px dashed rgba(0,0,0,.08);font-weight:600}
-  .rf li em{display:block;font-style:normal;font-weight:400;color:var(--muted);font-size:13px}
-  .lv{display:inline-block;font-size:11px;font-weight:800;color:#fff;padding:1px 7px;border-radius:5px;margin-right:6px}
-  .lv.act{background:var(--danger)}.lv.watch{background:var(--warn)}
-  .idb{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:14px}
-  .name{font-size:28px;font-weight:800;letter-spacing:.05em}
+  .warn-band{background:#fff4e5;border:1px solid #f0d3a8;border-left:4px solid var(--warn);color:#6b4409;font-weight:600;font-size:13.5px;border-radius:8px;padding:10px 14px;margin-top:12px}
+  /* 红线判定 */
+  .redflag{margin-top:14px;border-radius:12px;padding:12px 14px;border:1px solid;border-left-width:5px}
+  .redflag.danger{background:#fdf1ee;border-color:#e8b9ad;border-left-color:var(--danger)}
+  .redflag.warn{background:#fdf7ea;border-color:#e8d4a8;border-left-color:var(--warn)}
+  .redflag.calm{background:var(--card);border-color:var(--line);border-left-color:var(--accent)}
+  .rf-head{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;font-weight:700}
+  .rf-line{font-size:16px}
+  .redflag.danger .rf-line b{color:var(--danger)}
+  .redflag.warn .rf-line b{color:var(--warn)}
+  .redflag.calm .rf-line b{color:var(--accent)}
+  .rf-list{list-style:none;margin-top:8px}
+  .rf-list li{padding:6px 0;border-top:1px dashed rgba(0,0,0,.08);font-weight:600}
+  .rf-list li em{display:block;font-style:normal;font-weight:400;color:var(--muted);font-size:13px}
+  .rf-lv{display:inline-block;font-size:11px;font-weight:800;color:#fff;padding:1px 7px;border-radius:5px;margin-right:6px}
+  .rf-lv.act{background:var(--danger)}.rf-lv.watch{background:var(--warn)}
+  /* 身份条 */
+  .idband{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-top:14px}
+  .pname{font-size:28px;font-weight:800;letter-spacing:.05em}
   .badge{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700}
-  .hot{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
-  @media(max-width:680px){.hot{grid-template-columns:1fr}}
-  .hot div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .hot .hl{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:3px}
-  .hot .hv{font-size:15.5px;font-weight:700}
+  /* 首屏三件 */
+  .hotzone{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+  @media(max-width:680px){.hotzone{grid-template-columns:1fr}}
+  .hot{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .hot.is-missing{border-style:dashed;background:#fbfbfa}
+  .hot-label{font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:3px}
+  .hot-value{font-size:15.5px;font-weight:700}
+  .hot.is-missing .hot-value{color:var(--muted)}
   .na{display:inline-block;font-size:12.5px;font-weight:600;color:var(--muted);border:1.5px dashed #b9c7c4;border-radius:999px;padding:0 9px}
-  h3.sec{font-size:12px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin:16px 0 6px;display:flex;align-items:center;gap:8px}
-  h3.sec::after{content:"";flex:1;height:1px;background:var(--line)}
+  /* 分区 */
+  h2.sec{font-size:12px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin:16px 0 6px;display:flex;align-items:center;gap:8px;font-weight:800}
+  h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
   .kv{display:grid;grid-template-columns:140px 1fr;gap:6px 12px;font-size:15.5px}
   @media(max-width:640px){.kv{grid-template-columns:110px 1fr}}
+  .kv-row{display:contents}
   .kv .k{color:var(--muted)}
   .kv .v{font-weight:650;font-variant-numeric:tabular-nums}
+  .kv .v.is-missing{font-weight:400}
+  /* 急救 */
   .er{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-top:6px}
   @media(max-width:680px){.er{grid-template-columns:1fr}}
+  .er h3{font-size:13.5px;color:var(--danger);margin-bottom:4px}
   .er ul{list-style:none;font-size:14.5px}
   .er li{padding:3px 0 3px 16px;position:relative}
   .er li::before{content:"•";position:absolute;left:2px;color:var(--danger);font-weight:800}
   .c120{display:inline-block;background:var(--danger);color:#fff;font-weight:800;border-radius:8px;padding:3px 12px}
   .hint{color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.5}
+  /* 缺口 */
+  .gaps{border-style:dashed}
+  .gaps-hint{color:var(--muted);font-size:13.5px}
+  .gaps-hint b{color:var(--ink)}
+  .chips{margin-top:6px}
   .chip{display:inline-block;border:1px dashed var(--muted);color:var(--muted);border-radius:999px;padding:2px 11px;font-size:12.5px;margin:4px 5px 0 0}
+  .all-clear{color:var(--accent);font-weight:700;font-size:14px}
   footer{margin-top:18px;border-top:2px solid var(--ink);padding-top:10px;color:var(--muted);font-size:12px;line-height:1.8}
   footer b{color:var(--ink)}
-  @media print{body{background:#fff;font-size:12px}.page{max-width:none;padding:0 6mm}.box,.rf,.hot div,.er{break-inside:avoid}}
+  @media print{body{background:#fff;font-size:12px}.page{max-width:none;padding:0 6mm}.box,.redflag,.hot,.er{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -297,38 +340,38 @@
 
 {{REDFLAG}}
 
-<div class="idb">
-  <span class="name">{{PATIENT_NAME}}</span>
+<div class="idband">
+  <span class="pname">{{PATIENT_NAME}}</span>
   <span class="badge">{{SEX}}</span>
   <span class="badge">{{AGE}}</span>
   {{BLOOD_BADGE}}
   <span class="badge">提供者：{{REPORTER}}</span>
 </div>
 
-<div class="hot">
+<div class="hotzone">
 {{HOT}}
 </div>
 
 {{SECTIONS}}
 
-<h3 class="sec">急救预案</h3>
+<h2 class="sec">急救预案</h2>
 <div class="box">
   <div class="er">
     <div>
-      <h3 style="font-size:13.5px;color:var(--danger);margin-bottom:4px">出现以下任一，立即拨 120（不要等）</h3>
+      <h3>出现以下任一，立即拨 120（不要等、不要自行开车）</h3>
       <ul>{{CALL_120}}</ul>
     </div>
     <div>
-      <h3 style="font-size:13.5px;color:var(--danger);margin-bottom:4px">就医去向</h3>
+      <h3>就医去向</h3>
       <div style="font-size:15px">{{TARGET_HOSPITAL}}</div>
       <p style="margin-top:8px"><span class="c120">120</span></p>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:6px">电话里说清三件事：<b>地址</b>、<b>现在最难受的是什么</b>、<b>有没有吃抗凝药</b>。</p>
+      <p class="hint">电话里说清三件事：<b>地址</b>、<b>现在最难受的是什么</b>、<b>有没有在吃抗凝药</b>。</p>
     </div>
   </div>
 </div>
 
-<h3 class="sec">信息缺口（未作猜测）</h3>
-<div class="box" style="border-style:dashed">{{GAPS}}</div>
+<h2 class="sec">信息缺口（本卡如实标注，未作猜测）</h2>
+<div class="box gaps">{{GAPS}}</div>
 
 <footer>
   <b>这张卡怎么来的</b>：由「小胰宝 Emergency Handoff Card v{{VERSION}}」在本地生成，数据来自家属口述与既有记录。
@@ -342,7 +385,19 @@
 </html>
 ```
 
-### 4.3 交付话术（一句话即可，不要长篇大论）
+### 4.4 每个 `{{}}` 具体怎么填
+
+| 占位符 | 怎么填 | 没有内容时 |
+|---|---|---|
+| `{{REDFLAG}}` | 一个红框：小字「红线判定（由代码按阈值表计算，非模型判断）」+ 一句档位结论 + 命中的每一条（角标「立即」或「关注」+ 表现 + 依据） | 永不为空。none 档也要输出，结论写「未见已知警戒项（这不等于安全）」 |
+| `{{HOT}}` | 三个方块：过敏史 / 抗凝抗血小板 / 基础病，各写 `<div class="hot"><div class="hot-label">标签</div><div class="hot-value">值</div></div>` | 永不为空；该档没有的项 `hot-value` 写「未记录」，并给外层 div 加 `is-missing` |
+| `{{SECTIONS}}` | 每个分区一段：`<section><h2 class="sec">分区名</h2><div class="card"><div class="kv">若干 .kv-row</div></div></section>`；每行是 `<div class="kv-row"><span class="k">字段名</span><span class="v">值</span></div>` | 没有内容的分区整块不输出，不要留空分区标题 |
+| `{{GAPS}}` | 一句「以下 N 项为未记录…」+ 一行 `<span class="chip">字段名</span>` | 无缺口时输出 `<p class="all-clear">✅ 本档必录字段已全部录入（n/m）</p>` |
+| `{{IDENTITY_WARN}}` | `<div class="warn-band">⚠ 本次未完成身份终确认…</div>` | 身份已确认（`verified_at` 在 7 天内）时输出空字符串（连标签都不要留） |
+| `{{BLOOD_BADGE}}` | `<span class="badge">血型 X</span>` | 血型未记录时输出空字符串，不要写「血型 未记录」 |
+| `{{TARGET_HOSPITAL}}` | 目标医院原文（含有没有卒中中心/胸痛中心） | 未记录时输出 `<span class="na">未记录</span><div class="hint">急救优先就近前往有急诊科的医院；有卒中中心 / 胸痛中心的优先</div>` |
+
+### 4.5 交付话术（一句话即可，不要长篇大论）
 
 > 卡在上面，长按/右键保存，或者直接截屏。去医院时把它和正在吃的药盒一起给医生看。
 > 标注「未记录」的地方是还没问到，到医院现场补就行——**没有替你猜。**
@@ -351,7 +406,7 @@
 
 ## 5. 七条硬红线（违反任何一条，这张卡就废了）
 
-1. **不诊断、不分级、不判断病情轻重。** 不写「可能是脑梗」「像是心梗」。
+1. **不诊断、不分级、不判断病情轻重。** 不写「可能是脑梗」「像是心梗」，也不写「不太严重」。
 2. **不建议用药、不调剂量、不劝停药。** 尤其不能说「抗凝药先停一下」。
 3. **不预测预后。** 不写「问题不大」「应该没事」「做好心理准备」。
 4. **不编造。** 用户没说的一律「未记录」。不许用"常规值"补齐。
@@ -363,11 +418,12 @@
 
 ## 6. 交付前自检（逐条打勾，别跳过）
 
-- [ ] 姓名已由用户确认过，且卡上写了信息提供者与关系
+- [ ] 姓名已由用户确认过，且卡上写了信息提供者与关系（代述已标注）
 - [ ] 抗凝药一栏有明确答案（药名，或明确写「没在吃」）——**这是最重要的一栏**
 - [ ] 过敏史是「有 / 明确没有 / 不知道」三态之一，没有含糊成「应该没有」
 - [ ] 所有没问到的字段写的是「未记录」，没有一处是猜的
-- [ ] 红线档位按表判的，命中项写了具体依据（含数值）
+- [ ] 红线档位按表判的，命中项写了具体依据（含数值或家属原话）
+- [ ] 8 条 120 清单都写进去了，没有写成"见附件"
 - [ ] 卡面含固定免责句，且没有出现第 5 条里的任何禁语
 - [ ] 完整性百分比是按下面公式算的，不是估的
 
@@ -393,4 +449,24 @@
 - 想让卡更完整 → 补 T1 那 4 项，或直接说「继续问我」。
 - 想打印 → 浏览器打开 HTML，Ctrl/Cmd+P，A4 纵向。
 - 想更新 → 说「改一下 XXX」，只改那一项，其余不动，重新出卡。
-- 数据在哪 → **只在这台设备上**。没有服务器、没有账号、没有上传。
+- 数据在哪 → 见第 8 节，别笼统说"都在你手机里"。
+
+---
+
+## 8. 数据到底存在哪（必须如实回答）
+
+两条路径不一样，**不许混着说**：
+
+| 路径 | 你说的内容去哪了 |
+| --- | --- |
+| **路径 A（就是现在这样：你在聊天里回答）** | 内容在你和这个 AI 的对话里，按该 AI 服务自身的隐私规则处理；小胰宝本身没有服务器、也没有收到任何数据 |
+| **路径 B（用户在自己电脑跑脚本）** | 全部在本机生成，不联网 |
+
+卡片的 HTML 文件本身保存在用户设备上，删掉文件就没了。
+
+---
+
+## 9. 如果用户问「你能保证准吗」
+
+如实说：**不能保证。** 这张卡只是把他自己说过的话整理清楚，帮他别在急诊现场漏掉关键信息。
+所有判断都以现场医生为准；出现红线里的任何一条，先打 120，不要先跑这个流程。

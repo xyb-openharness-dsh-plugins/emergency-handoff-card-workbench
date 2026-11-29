@@ -124,11 +124,21 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 
 ---
 
-## 隐私
+## 隐私：两条路径，说清楚点
 
-- 没有账号、没有服务器、没有埋点、没有上传。
-- 你的回答只存在你自己的设备上（HTML 文件）和你和 AI 的这段对话里。
-- 想彻底删掉：删掉那个 HTML 文件就没了。
+**没有一个叫「小胰宝」的服务器。** 它就是一个仓库 + 一张网页，没有账号、没有埋点。
+
+但「你的话去哪了」要看你怎么用：
+
+| 你怎么用 | 你的回答在哪 |
+| --- | --- |
+| **发给豆包/元宝/ChatGPT 聊**（路径 A，最常用） | 在你和**那个 AI** 的对话里，按它的隐私规则处理。小胰宝收不到，也不会收 |
+| **自己电脑跑脚本**（路径 B） | 全在本机。断网也能用，没有任何请求发出去 |
+
+生成出来的 `handoff-card.html` 存在**你自己设备上**，删掉文件就没了。
+
+> 所以：**如果你介意内容经过某个 AI，就走路径 B**（README 下半部分有命令）。
+> 我们不会说"全程本地"来替路径 A 遮掩——那是不诚实的。
 
 ---
 
@@ -139,11 +149,14 @@ T0 只留下**不问就会影响当下处置**的 8 项：姓名、年龄、性�
 ```bash
 git clone https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 cd xiaoyibao
+npm install --ignore-scripts        # 只装生成二维码/截图用的三个 devDependency
 
 node scripts/build-card.mjs examples/standard.profile.json   # 出一张卡
-node --test                                                  # 60 个断言
-npm run check                                                # 全套闸门（文案/脱敏/二维码/文档同源）
+node --test                                                  # 73 个断言
+npm run check                                                # 全套 8 道闸门
 ```
+
+> 只想用、不想跑测试？`npm install` 可以跳过——`scripts/build-card.mjs` 只用 Node 内置模块。
 
 | 路径 | 作用 |
 |---|---|
@@ -166,7 +179,7 @@ npm run check                                                # 全套闸门（�
 
 ## 出处与致谢
 
-- 视觉母题：社区脚手架 [xyb-workbench-starter](https://github.com/xyb-openharness-dsh-plugins/xyb-workbench-starter) 的官方母题「澄净冷青 Clinical Sage」+「晨曦大字 Dawn Clarity」的字号基线（面向中老年家属，正文对比度 ≥ 7:1）。
+- 视觉母题：社区脚手架 [xyb-workbench-starter](https://github.com/xyb-openharness-dsh-plugins/xyb-workbench-starter) 的官方母题「澄净冷青 Clinical Sage」+「晨曦大字 Dawn Clarity」的字号基线（正文 16px、患者名 30px、触控区加高；正文对比度约 12:1，次级文本 5.4:1，均达 WCAG AA）。
 - 工程纪律：沿用脚手架的「分数不许骗人」（35 号）、「医学判定口径的断言化」（38 号）、患者可见文案禁词表。
 - 由 [小 x 宝社区](https://github.com/xyb-openharness-dsh-plugins) 维护。
 

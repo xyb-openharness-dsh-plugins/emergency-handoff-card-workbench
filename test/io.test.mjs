@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, extname } from 'node:path';
+import { join, extname, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { validate } from '../engine/validate.mjs';
 import { FIELDS } from '../schema/tier-fields.mjs';
 import { buildCard, MISSING } from '../engine/render.mjs';
 
-const ROOT = join(import.meta.dirname, '..');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PROFILE_SCHEMA = JSON.parse(readFileSync(join(ROOT, 'schema', 'profile.schema.json'), 'utf8'));
 
 const examples = { minimal: 'T0', standard: 'T1', full: 'T2' };

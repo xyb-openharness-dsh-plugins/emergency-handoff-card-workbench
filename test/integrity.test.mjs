@@ -54,6 +54,18 @@ test('allergy 三态：known/none_reported 算已问，unknown 不算', () => {
   assert.equal(isFilled({ status: 'unknown' }), false);
 });
 
+test('说「有过敏」但说不出对什么过敏 → 不算已填（评审 P1-12）', () => {
+  assert.equal(isFilled({ status: 'known', items: [] }), false);
+  assert.equal(isFilled({ status: 'known', items: ['', '  '] }), false);
+  const r = checkIntegrity({ meta: { tier: 'T0' }, identity: { name: 'x' }, allergy: { status: 'known', items: [] } }, 'T0');
+  assert.ok(r.gaps.includes('药物过敏史'), '卡面会写「未记录」，计分就必须也算未填，两处不能不一致');
+});
+
+test('vitals 只有测量时间、没有数值 → 不算量过（评审 P1-12）', () => {
+  assert.equal(isFilled({ measured_at: '今天 8 点' }), false);
+  assert.equal(isFilled({ measured_at: '今天 8 点', sbp: 150 }), true);
+});
+
 test('vitals 只要有一个真实数值就算已填，全空则不算', () => {
   assert.equal(isFilled({ sbp: 150 }), true);
   assert.equal(isFilled({ sbp: '', hr: 'unknown' }), false);
