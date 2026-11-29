@@ -51,7 +51,7 @@ function redflagTable() {
     .join('\n');
   return `${head}\n${rows}\n\n判定结果三档：\n\n` +
     Object.entries(LEVEL_META)
-      .map(([k, v]) => `- \`${k}\` → **${v.label}**（${v.short}）`)
+      .map(([k, v]) => `- \`${k}\` → **${v.label}**${v.short && v.short !== v.label ? `（${v.short}）` : ''}`)
       .join('\n');
 }
 

@@ -45,3 +45,14 @@
 | SPEC 原文写 T0 ≤7 项，实现为 8 项 | `identity.sex` 无法从姓名可靠推断，而性别影响鉴别诊断；宁可多问一句 | 同步修正 SPEC 与 README 为 8 项 |
 | 首屏三件不再重复出现在分区 | 同一句话在卡上出现两次会让医生以为漏了什么；改为 hot ∪ sections 互补 | 更新 `card.schema.json` 说明与 `test/render.test.mjs` |
 | 删除 `interview/questions.yaml` | 与 `schema/tier-fields.mjs` 构成两个事实源，必然漂移 | 问询话术统一由字段表生成进 `DEPLOY.md` |
+
+## 事故记录 · 2026-11-29 首次推送后发现的夹带
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `git log --all -S'<本地黑名单词>'` 在首个提交里命中 1 处：`scripts/check-sensitive.mjs` 的一行**注释**用真实医院名举例说明正则覆盖范围 |
+| 为什么脱敏闸没拦住 | 该文件在 `SKIP_FILES` 里（闸门自身的自检样例必须跳过自己），属于已知盲区 |
+| 为什么黑名单扫描没拦住 | 首次提交前只跑了 `--all`（工作区扫描），**没有跑全史 `git log -S`** |
+| 处置 | 注释改为「某省中医院」→ `git commit --amend` → `git push --force-with-lease`（仓库建立仅数分钟、单一提交、无外部引用）→ 重扫 6 个黑名单词，全史 0 命中 |
+| 后续加固 | 提交前必须同时跑 `check-sensitive --all` 与全史扫描；`SKIP_FILES` 里的文件改用手工复核（本次教训：注释里举真实例子和代码里写真实值一样有害） |
+| 残留风险 | GitHub 可能短期缓存旧 commit SHA（`28cb196`）。已无双端引用；如需彻底清除，需 `git filter-repo` 重建仓库 |
