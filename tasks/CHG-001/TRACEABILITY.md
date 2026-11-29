@@ -24,7 +24,8 @@
 
 | 项 | 证据 |
 |---|---|
-| 全部单元测试 | `node --test` → 59 个断言全绿（tiers 5 / integrity 11 / redflags 17 / render 11 / io 6 / parity 6，加总 56 项在 `describe` 内另有子断言，以命令输出为准） |
+| 全部单元测试 | `node --test` → 60 个断言全绿（tiers / integrity / redflags / render / io / parity，以命令输出为准） |
+| 路径 A 不断链 | `test/parity.test.mjs`：把 `DEPLOY.md` 里内嵌的 HTML 模板抽出来，用**同一个渲染器**跑一遍，断言含「急诊沟通卡/未记录/120/免责/信息缺口」五处且无残留占位符 |
 | 三套示例出卡 | `scripts/check-examples.mjs` 表格输出：minimal T0 100% none / standard T1 100% act / full T2 95% watch |
 | 二维码回读 | `check-qr.mjs`：解码得到 `https://github.com/xyb-openharness-dsh-plugins/xiaoyibao` |
 | 卡片截图 | `docs/screenshots/card-{minimal,standard,full}.png`（Chrome headless @2x） |

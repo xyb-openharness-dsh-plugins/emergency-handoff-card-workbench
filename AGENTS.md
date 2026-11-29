@@ -114,7 +114,7 @@ node scripts/build-card.mjs data/profiles/<id>/profile.json [--tier T0|T1|T2]
 ### 改动后（缺一不可）
 
 ```bash
-node --test          # 59 个断言
+node --test          # 60 个断言
 npm run check        # test + io + examples + wording + sensitive + qr + deploy 同步
 ```
 

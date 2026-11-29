@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RULES, THRESHOLDS, classify } from '../engine/redflags.mjs';
+import { buildCard, renderHtml } from '../engine/render.mjs';
 import { FIELDS } from '../schema/tier-fields.mjs';
 
 const ROOT = join(import.meta.dirname, '..');
@@ -71,4 +72,27 @@ test('DEPLOY.md 里的阈值数字与代码逐字一致', () => {
 
 test('DEPLOY.md 声明了三个档位的必录字段数', () => {
   for (const n of ['8', '12', '20']) assert.ok(DEPLOY.includes(`T${'012'[['8', '12', '20'].indexOf(n)]}=${n}`), `DEPLOY.md 没写 T 档字段数 ${n}`);
+});
+
+/* ── 路径 A 的硬证据：AI 抄的那份模板，我们自己能跑通 ──────────────
+   这是"给了模板但跑不通"与"给了模板且可验证"的唯一分界线。
+   如果哪天有人只在 templates/card-inline.html 里改了占位符、忘了同步渲染器，
+   这条会立刻红——而不是等到某个家属在急诊走廊上发现卡片是空的。 */
+test('DEPLOY.md 内嵌的 HTML 模板可被同一渲染器跑通（路径 A 不断链）', () => {
+  const blocks = DEPLOY.match(/```html\n([\s\S]*?)```/g) || [];
+  assert.equal(blocks.length, 1, 'DEPLOY.md 里应当有且仅有一个内嵌 HTML 模板');
+  const embedded = blocks[0].replace(/^```html\n/, '').replace(/```$/, '');
+
+  const card = buildCard(JSON.parse(readFileSync(join(ROOT, 'examples', 'standard.profile.json'), 'utf8')), {
+    now: '2026-11-29T19:40:00+08:00',
+  });
+  let html;
+  assert.doesNotThrow(() => {
+    html = renderHtml(card, embedded);
+  }, '内嵌模板里有渲染器不认识的占位符，照着抄的 AI 会输出一张缺块的卡');
+
+  for (const must of ['急诊沟通卡', '未记录', '120', '不构成诊断或治疗建议', '信息缺口']) {
+    assert.ok(html.includes(must), `渲染结果里缺「${must}」——模板没把这个区块留出来`);
+  }
+  assert.ok(!html.includes('{{'), '渲染后仍有未替换的占位符');
 });

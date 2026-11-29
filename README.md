@@ -141,7 +141,7 @@ git clone https://github.com/xyb-openharness-dsh-plugins/xiaoyibao
 cd xiaoyibao
 
 node scripts/build-card.mjs examples/standard.profile.json   # 出一张卡
-node --test                                                  # 59 个断言
+node --test                                                  # 60 个断言
 npm run check                                                # 全套闸门（文案/脱敏/二维码/文档同源）
 ```
 
