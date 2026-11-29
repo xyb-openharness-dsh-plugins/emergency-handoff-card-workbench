@@ -24,36 +24,59 @@ const targets = [
 
 let bad = 0;
 let stale = 0;
-for (const t of targets) {
-  const started = Date.now();
-  try {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 15_000);
-    const res = await fetch(t.url, { signal: ctrl.signal, redirect: 'follow' });
-    clearTimeout(timer);
-    const body = await res.text();
-    const ms = Date.now() - started;
-    const ok = res.ok && body.includes(NEEDLE);
-    if (!ok) bad++;
-    // 是否与本机 DEPLOY.md 同版本：镜像有缓存，滞后是常态，所以只提示不判死。
-    // 只有指向 DEPLOY.md 的入口才有可比性；原仓库那条是 HTML 首页，不能拿它比 markdown。
-    const comparable = t.url.endsWith('/DEPLOY.md');
-    const fresh = ok && (!comparable || body.replace(/\r\n/g, '\n').trim() === LOCAL);
-    if (ok && !fresh) stale++;
-    const tag = !ok ? '✗' : fresh ? '✓' : '⚠';
-    console.log(`${tag} ${String(ms).padStart(5)}ms  ${res.status}  ${t.label}${fresh || !ok ? '' : '  ← 内容滞后（镜像缓存）'}`);
-    if (!ok) console.log(`        ${t.url}\n        响应里没有「${NEEDLE}」，可能拿到了错误页`);
-  } catch (err) {
-    bad++;
-    console.log(`✗ ${String(Date.now() - started).padStart(5)}ms  FAIL  ${t.label}`);
-    console.log(`        ${t.url}\n        ${String(err.message).split('\n')[0]}`);
+
+/**
+ * 带重试的抓取。
+ * 为什么要重试：这台机器实测会遇到 ECONNRESET 随机出现（同一 URL 前一分钟 200、后一分钟
+ * 直接断），curl 也一样 —— 说明是本机到镜像之间的网络在抖，不是对方挂了。
+ * 只失败一次就判死，会把这个脚本变成狼来了。
+ */
+async function grab(url, attempts = 3) {
+  let lastErr;
+  for (let i = 1; i <= attempts; i++) {
+    const started = Date.now();
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(15_000), redirect: 'follow' });
+      const body = await res.text();
+      return { ok: true, status: res.status, body, ms: Date.now() - started, attempts: i };
+    } catch (err) {
+      lastErr = err;
+      if (i < attempts) await new Promise((r) => setTimeout(r, 700 * i));
+    }
   }
+  return { ok: false, ms: 0, attempts, error: String(lastErr?.cause?.code ?? lastErr?.message ?? 'unknown') };
+}
+
+for (const t of targets) {
+  const r = await grab(t.url);
+  if (!r.ok) {
+    bad++;
+    console.log(`✗          FAIL  ${t.label}  （重试 ${r.attempts} 次：${r.error}）`);
+    console.log(`        ${t.url}`);
+    console.log('        提示：同一 URL 隔一会儿常常又能开，先别急着从配置里删——本机网络抖动也会长这样。');
+    continue;
+  }
+  const ok = r.status >= 200 && r.status < 300 && r.body.includes(NEEDLE);
+  if (!ok) {
+    bad++;
+    console.log(`✗ ${String(r.ms).padStart(5)}ms  ${r.status}  ${t.label}`);
+    console.log(`        ${t.url}\n        响应里没有「${NEEDLE}」，可能拿到了错误页`);
+    continue;
+  }
+  // 是否与本机 DEPLOY.md 同版本：镜像有缓存，滞后是常态，所以只提示不判死。
+  // 只有指向 DEPLOY.md 的入口才有可比性；原仓库那条是 HTML 首页，不能拿它比 markdown。
+  const comparable = t.url.endsWith('/DEPLOY.md');
+  const fresh = !comparable || r.body.replace(/\r\n/g, '\n').trim() === LOCAL;
+  if (!fresh) stale++;
+  const tag = fresh ? '✓' : '⚠';
+  const extra = fresh ? (r.attempts > 1 ? `  （第 ${r.attempts} 次才通）` : '') : '  ← 内容滞后（镜像缓存）';
+  console.log(`${tag} ${String(r.ms).padStart(5)}ms  ${r.status}  ${t.label}${extra}`);
 }
 
 console.log(
   bad === 0
     ? `\n✓ ${targets.length} 条链路全部可用（内容含「${NEEDLE}」）${stale ? `，其中 ${stale} 条内容滞后于本机` : '，且全部与本机 DEPLOY.md 一致'}`
-    : `\n✗ ${bad}/${targets.length} 条链路不可用 —— 从 deploy.config.json 里删掉失效条目，并更新 README 的入口表`,
+    : `\n✗ ${bad}/${targets.length} 条链路本次不可用 —— 先重跑一次确认；连续多次都失败，再从 deploy.config.json 删掉并更新 README 入口表`,
 );
 if (stale) console.log('  滞后不算故障：jsDelivr 分支缓存最长约 12 小时。要看最新，用 README 里标「实时」的代理。');
 process.exit(bad === 0 ? 0 : 1);
