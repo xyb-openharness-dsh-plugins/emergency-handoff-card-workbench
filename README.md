@@ -10,13 +10,21 @@
 
 `不针对任何病种` · `无自家服务器` · `无账号` · `不收集任何数据` · `不用装软件`
 
-### 扫码，或者把这个链接发给豆包
+### 扫码，或者直接把下面这段发给豆包
 
-```
-https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
+```text
+【急诊沟通卡】先问再出卡，别跳步。每次问1-2项：①患者是谁、多大、您是谁 ②哪里不舒服、多久了 ③在吃什么药（尤其抗凝药）④有没有过敏 ⑤有什么老毛病 ⑥最近血压、心率、体温。没问完不许出卡；不知道写未记录，不许编。规则与模板：
+https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md
 ```
 
 </div>
+
+> **二维码里装的就是上面这段字，不是链接。**
+> 实测过：只发链接，豆包经常不打开；只放网址的码，它还要人提醒"你扫一下"。
+> 所以把**指令本身**塞进了码里——扫出来就能照做。
+
+> **为什么连的是 jsDelivr 而不是 github.com**：国内不少 AI 出于合规根本不访问 GitHub。
+> 码里那条是 jsDelivr 的**纯文本**入口（实测 200，内容与源站一致），备线见下面的入口表。
 
 ---
 
@@ -33,23 +41,49 @@ https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
 
 ## 三十秒上手
 
-**第 1 步** — 扫码（或复制上面的链接）。
+**第 1 步** — 扫上面的二维码，或者把那段字复制下来。
 
-**第 2 步** — 把下面这段话，连同链接一起发给豆包 / 元宝 / ChatGPT / 任何你手边的 AI：
+**第 2 步** — 原样发给豆包 / 元宝 / ChatGPT / 任何你手边的 AI，**不要只发链接**。
 
-```text
-打开 https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench
-读里面的 DEPLOY.md，然后按它的第 2 步开始问我问题。现在就问。
-```
+**第 3 步** — 它应当开始问第一个问题。答完 8 项，它会给你一张 HTML 卡片：手机能看、A4 能打印，首屏就是医生最想知道的几件事。
 
-**第 3 步** — 回答它问的 8 个问题（答不上来就说"不知道"，它不会逼你编）。它会给你一张 HTML 卡片：手机能看、A4 能打印，首屏就是医生最想知道的几件事。
+### 如果它还是很笨（实测会遇到的三种）
 
-> **懒得扫码？把这张图截屏发给豆包也行**——网址就印在二维码下面，AI 读文字比解二维码更稳。
-> 链接实在打不开时，直接把这段发给它：
-> `https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md`
-> （这是给 AI 读的纯文本说明书，没有网页外壳）。
+| 它的反应 | 你补一句 |
+|---|---|
+| 「你想让我做什么？」 | `按刚才那段的第一条做，先问我第一个问题。` |
+| 「已为你生成急诊交接卡」但卡是空的 | `错了，你还没问我任何问题。现在开始问第一个。` |
+| 一口气抛出 8 个问题 | `一次只问一个，等我回答。` |
+
+> 这三句不是"用户应该做的额外操作"，是**弱执行模型的现实**。提示词已经把禁令写在最前面，
+> 剩下的靠这一句把它拉回轨道。我们不为它的理解力兜底，但把补救成本压到最低。
+
+> **懒得扫码？** 上面那段字的纯文本直接复制即可，和二维码里一字不差。
 
 > 家里老人说不清？让他在旁边听着，你代答。卡上会标「家属代述」——医生看到这个标记，反而更清楚该信到什么程度。
+
+---
+
+## 打不开 GitHub？用这些入口
+
+国内很多 AI 出于合规**根本不访问 github.com**，所以上面二维码里放的不是 GitHub，而是镜像入口。
+下面每一条都实测过能取到同一份内容（`npm run check:mirrors` 可随时复核）。
+
+| 入口 | 地址 | 说明 |
+|---|---|---|
+| **jsDelivr（二维码用的就是这条）** | `https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` | 纯文本直出，AI 最好读 |
+| jsDelivr 备线 | `https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` | 线路不同，主用打不开时换这条 |
+| jsDelivr 备线 | `https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` | 同上 |
+| ghfast.top 代理 | `https://ghfast.top/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` | 走 GitHub 原始文件 |
+| gh-proxy.com 代理 | `https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` | 走 GitHub 原始文件 |
+| ghproxy.net 代理 | `https://ghproxy.net/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` | 走 GitHub 原始文件 |
+| 原仓库 | `https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench` | 源头；能开就用它 |
+
+> 镜像站是会挂的。哪条打不开就从 `deploy.config.json` 的 `links.mirrors` 里删掉，
+> 跑 `npm run qr && npm run check` 会重新生成并校验二维码——**别手改二维码图**。
+>
+> 真全挂了也不影响主流程：那段提示词本身已经包含了问什么、不许跳步、不许编，
+> AI 不需要连任何网站就能开始。
 
 ---
 

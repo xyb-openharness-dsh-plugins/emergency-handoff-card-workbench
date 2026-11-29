@@ -7,11 +7,42 @@
     "png": "assets/qr-deploy.png",
     "svg": "assets/qr-deploy.svg"
   },
+  "_links_comment": "国内很多 AI（豆包等）出于合规根本不访问 github.com。所以二维码里放的是 jsDelivr 的纯文本入口（实测 200 且内容一致），原仓库地址退到 README 里列出。mirrors 是备线，README 全列，scripts/check-mirrors.mjs 可联网复核。",
+  "links": {
+    "qr": "https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md",
+    "canonical": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench",
+    "mirrors": [
+      {
+        "label": "jsDelivr（主用，纯文本，国内多数能开）",
+        "url": "https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
+      },
+      {
+        "label": "jsDelivr 备线 fastly",
+        "url": "https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
+      },
+      {
+        "label": "jsDelivr 备线 gcore",
+        "url": "https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
+      },
+      {
+        "label": "ghfast.top 代理",
+        "url": "https://ghfast.top/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md"
+      },
+      {
+        "label": "gh-proxy.com 代理",
+        "url": "https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md"
+      },
+      {
+        "label": "ghproxy.net 代理",
+        "url": "https://ghproxy.net/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md"
+      }
+    ]
+  },
   "qr": {
-    "ecc": "H",
+    "ecc": "M",
     "marginModules": 4,
-    "moduleScale": 14,
-    "logoRatio": 0.205,
-    "logoBoxRatio": 0.24
+    "moduleScale": 22,
+    "logoRatio": 0.19,
+    "logoBoxRatio": 0.235
   }
 }

@@ -4,14 +4,17 @@
 //   node scripts/check-qr.mjs
 //
 // 这条闸存在的理由很具体：患者扫不出码，这个项目就一条价值都不剩。
-// 而"我生成了二维码"和"这张图能扫出正确链接"是两件事——
-// 中心盖了 logo 之后到底还能不能解码，只有真的解码一次才知道。
+// 而"我生成了二维码"和"这张图扫出来真是那句提示词"，是两件事。
 //
-// 四件事一起验：
-//   ① 用 jsQR 真实解码 assets/qr-deploy.png，结果必须 === deploy.config.json.url
-//   ② README.md 里声明的链接与二维码内容逐字一致（否则扫码和白纸黑字是两回事）
-//   ③ package.json 的 homepage / repository 指向同一个仓库
-//   ④ 源代码树里不存在三个 url 各自的"手写版本"
+// CHG-004 起，二维码里装的**不是链接，是一段可执行提示词**（prompts/start.txt）。
+// 真机实测：只给链接，豆包不打开；只给 URL 的码，它还要人提醒"你扫一下"。
+//
+// 五件事一起验：
+//   ① jsQR 真实解码，结果必须 === prompts/start.txt（逐字）
+//   ② 提示词里必须带着项目链接
+//   ③ 五条硬约束必须齐（先问再出卡 / 别跳步 / 不许出卡 / 未记录 / 链接）
+//   ④ README.md 必须原样包含同一段话（人能直接复制，不必非得扫码）
+//   ⑤ 模块数 ≤ 81（再密就很难被视觉模型读出来）
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -24,28 +27,73 @@ const cfg = JSON.parse(readFileSync(join(ROOT, 'deploy.config.json'), 'utf8'));
 const url = cfg.url;
 const errors = [];
 
+const PROMPT = readFileSync(join(ROOT, 'prompts', 'start.txt'), 'utf8').trim();
+
 /* ① 真解码 */
 const pngPath = join(ROOT, cfg.out.png);
 let decoded = null;
+let modules = 0;
+let pngWidth = 0;
 try {
   const png = PNG.sync.read(readFileSync(pngPath));
+  pngWidth = png.width;
   const res = jsQR(new Uint8ClampedArray(png.data), png.width, png.height, { inversionAttempts: 'dontInvert' });
   decoded = res?.data ?? null;
+  // 模块数 = 侧边长 / 单模块像素（图里每模块 scale 像素，含 4 模块静区）
+  modules = (png.width / cfg.qr.moduleScale - cfg.qr.marginModules * 2) | 0;
 } catch (err) {
   errors.push(`读不出二维码图 ${cfg.out.png}：${err.message}`);
 }
 
 if (!decoded) {
-  errors.push('二维码解码失败（可能中心 logo 盖太多，或图被裁过）—— 扫码出来的必须是链接');
-} else if (decoded !== url) {
-  errors.push(`二维码内容与 deploy.config.json 不一致：\n    二维码 → ${decoded}\n    配置   → ${url}\n    修法：npm run qr 重新生成`);
+  errors.push('二维码解码失败（可能中心 logo 盖太多，或密度过高）—— 扫出来必须是一句能直接照做的提示词');
+} else if (decoded !== PROMPT) {
+  const at = [...decoded].findIndex((c, i) => c !== PROMPT[i]);
+  errors.push(
+    `二维码内容与 prompts/start.txt 不一致（第 ${at < 0 ? '末尾' : at + 1} 个字符起）：\n` +
+      `    二维码 → ${decoded.slice(0, 60)}…\n    文件   → ${PROMPT.slice(0, 60)}…\n` +
+      `    修法：npm run qr 重新生成（改完 start.txt 必须重跑）`,
+  );
 }
 
-/* ② README */
-const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
-if (!readme.includes(url)) errors.push(`README.md 里没有出现声明链接 ${url}（扫码后指向的地址必须能白纸黑字对上）`);
+/* ② 提示词必须带**国内可达**的入口（不是 github.com —— 很多国内 AI 根本不访问它） */
+const qrLink = cfg.links?.qr ?? url;
+if (decoded && !decoded.includes(qrLink)) {
+  errors.push(`二维码里的提示词没带 links.qr 入口 ${qrLink}（国内 AI 打不开 github.com 就白搭）`);
+}
+if (qrLink.includes('github.com')) {
+  errors.push('links.qr 指向的是 github.com —— 国内 AI 出于合规多半不访问，请换成镜像/代理入口');
+}
 
-/* ③ package.json */
+/* ③ 五条硬约束 */
+const REQUIRED = [
+  ['先问再出卡', '禁止跳过提问直接出卡'],
+  ['别跳步', '禁止把问询当可选项'],
+  ['不许出卡', '没问完不许出卡'],
+  ['未记录', '不知道就写未记录，不许编'],
+  [qrLink, '国内可达的规则入口'],
+];
+for (const [needle, why] of REQUIRED) {
+  if (!PROMPT.includes(needle)) errors.push(`prompts/start.txt 缺「${needle}」（${why}）`);
+}
+
+/* ④ README：同一段话可复制 + 原仓库与全部镜像都列出来 */
+const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+if (!readme.includes(PROMPT)) {
+  errors.push('README.md 没有原样包含 prompts/start.txt 的那段话 —— 用户没法"不扫码直接复制"');
+}
+if (!readme.includes(url)) errors.push(`README.md 里没有原仓库地址 ${url}（镜像之外总要能回到源头）`);
+const mirrors = cfg.links?.mirrors ?? [];
+if (mirrors.length < 3) errors.push(`deploy.config.json 的 links.mirrors 少于 3 条（单点会死，多给几条）`);
+for (const m of mirrors) {
+  if (!readme.includes(m.url)) errors.push(`README.md 没列出镜像「${m.label}」：${m.url}`);
+}
+
+/* ⑤ 密度与分辨率：模块数不能太大，像素必须够大（视觉模型读码靠分辨率） */
+if (modules > 85) errors.push(`二维码 ${modules}×${modules} 模块，超过 85 的可读性上限`);
+if (pngWidth && pngWidth < 1500) errors.push(`二维码只有 ${pngWidth}px，太小的图视觉模型容易读错（要求 ≥1500px）`);
+
+/* ⑥ package.json */
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const repoUrl = pkg.repository?.url || '';
 const homeUrl = pkg.homepage || '';

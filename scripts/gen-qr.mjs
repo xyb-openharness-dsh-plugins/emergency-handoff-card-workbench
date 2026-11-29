@@ -14,6 +14,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { PNG } from 'pngjs';
+import jsQR from 'jsqr';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CFG = JSON.parse(readFileSync(join(ROOT, 'deploy.config.json'), 'utf8'));
@@ -21,8 +22,21 @@ const CFG = JSON.parse(readFileSync(join(ROOT, 'deploy.config.json'), 'utf8'));
 const { url, logo: logoPath, out, qr } = CFG;
 if (!/^https:\/\//.test(url)) throw new Error(`deploy.config.json 的 url 必须是 https 链接：${url}`);
 
+/* ── 0. 二维码里装的不是链接，是一段**可执行提示词** ──────────
+   真机实测（豆包）：只给链接它不打开；只给 URL 的码，它还要人提醒"你扫一下"。
+   所以把整段启动指令塞进码里 —— 扫出来就能直接照做，不依赖任何联网动作。
+   单一事实源是 prompts/start.txt，README 首屏展示的也是同一段文字。 */
+const PROMPT_FILE = join(ROOT, 'prompts', 'start.txt');
+const payload = readFileSync(PROMPT_FILE, 'utf8').trim();
+const qrLink = CFG.links?.qr ?? url;
+if (!payload.includes(qrLink)) {
+  throw new Error(`prompts/start.txt 里必须带上二维码指向的入口 ${qrLink}（否则 AI 拿不到完整规则）`);
+}
+if (!qrLink.startsWith('https://')) throw new Error(`deploy.config.json 的 links.qr 必须是 https 链接：${qrLink}`);
+const payloadBytes = Buffer.byteLength(payload, 'utf8');
+
 /* ── 1. 生成模块矩阵 ─────────────────────────────────────── */
-const qrObj = QRCode.create(url, { errorCorrectionLevel: qr.ecc });
+const qrObj = QRCode.create(payload, { errorCorrectionLevel: qr.ecc });
 const size = qrObj.modules.size;
 const modules = qrObj.modules.data; // Uint8Array，1 = 深色
 const margin = qr.marginModules;
@@ -118,10 +132,23 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.
 `;
 writeFileSync(join(ROOT, out.svg), svg, 'utf8');
 
-console.log(`✅ 二维码已生成（${qr.ecc} 级纠错 · ${size}×${size} 模块 · ${total}px）`);
-console.log(`   内容：${url}`);
+console.log(`✅ 二维码已生成（${qr.ecc} 级纠错 · ${size}×${size} 模块 · ${total}px · ${payloadBytes} 字节）`);
+console.log(`   内容：一段 ${payload.length} 字的启动提示词（含项目链接）`);
 console.log(`   → ${out.png}`);
 console.log(`   → ${out.svg}`);
+
+/* ── 6. 自验：刚写出的图必须能被解回来 ────────────────────
+   这不是"再检查一遍"，而是唯一能证明"用户扫得出来"的动作：
+   中心盖了 logo，密度又高，不真解一次就是在赌。 */
+{
+  const back = PNG.sync.read(readFileSync(pngPath));
+  const res = jsQR(new Uint8ClampedArray(back.data), back.width, back.height);
+  if (!res || res.data !== payload) {
+    console.error('✗ 生成的二维码解不回来（logo 盖太多，或密度过高）—— 不许交付');
+    process.exit(1);
+  }
+  console.log(`   ✓ 自验通过：解码结果与 prompts/start.txt 逐字一致`);
+}
 
 function escapeXml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
