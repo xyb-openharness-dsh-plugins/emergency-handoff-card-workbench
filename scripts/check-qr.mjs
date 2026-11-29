@@ -164,6 +164,18 @@ for (const file of LIVE_FILES) {
   if (hit) errors.push(`${file} 里出现了另一个仓库地址：${[...new Set(hit)].join(', ')}`);
 }
 
+/* ⑦ 分享图：读不出密集二维码时的兜底，必须存在且被 README 引用 */
+{
+  const sharePath = join(ROOT, 'assets', 'share-card.png');
+  try {
+    const sharePng = PNG.sync.read(readFileSync(sharePath));
+    if (sharePng.width < 800) errors.push(`assets/share-card.png 只有 ${sharePng.width}px 宽，AI 读小字会糊（要求 ≥800px）`);
+  } catch {
+    errors.push('缺 assets/share-card.png —— 跑 npm run share 生成（读不出二维码时全靠它）');
+  }
+  if (!readme.includes('assets/share-card.png')) errors.push('README.md 没有引用 assets/share-card.png（用户不知道有这张更稳的图）');
+}
+
 if (errors.length) {
   console.error('✗ 二维码闸失败：');
   for (const e of errors) console.error('  - ' + e);

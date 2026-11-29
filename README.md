@@ -23,6 +23,15 @@ https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-w
 > 实测过：只发链接，豆包经常不打开；只放网址的码，它还要人提醒"你扫一下"。
 > 所以把**指令本身**塞进了码里——扫出来就能照做。
 
+### 更稳的办法：直接发这张图
+
+![分享图：图上印着给 AI 的指令](assets/share-card.png)
+
+> 上面那张图里，**字是给 AI 读的，二维码是给人扫的**。
+> 81×81 的密集二维码对视觉模型不一定友好，但「读图上的中文大字」几乎不会失手——
+> 所以拿不准的时候，发这张图，别发码。
+> 图由 `npm run share` 从 `prompts/start.txt` 生成，改提示词后重跑即可。
+
 > **为什么连的是 jsDelivr 而不是 github.com**：国内不少 AI 出于合规根本不访问 GitHub。
 > 码里那条是 jsDelivr 的**纯文本**入口（实测 200，内容与源站一致），备线见下面的入口表。
 
