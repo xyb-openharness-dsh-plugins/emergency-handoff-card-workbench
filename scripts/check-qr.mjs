@@ -21,6 +21,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import jsQR from 'jsqr';
+import { THRESHOLDS } from '../engine/redflags.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const cfg = JSON.parse(readFileSync(join(ROOT, 'deploy.config.json'), 'utf8'));
@@ -164,16 +165,62 @@ for (const file of LIVE_FILES) {
   if (hit) errors.push(`${file} 里出现了另一个仓库地址：${[...new Set(hit)].join(', ')}`);
 }
 
-/* ⑦ 分享图：读不出密集二维码时的兜底，必须存在且被 README 引用 */
+/* ⑦ 指令图：读不出密集二维码时的兜底。图里必须真的带上专业内容，不能只有一句"发给 AI" */
 {
   const sharePath = join(ROOT, 'assets', 'share-card.png');
+  const shareTxtPath = join(ROOT, 'assets', 'share-card.txt');
   try {
     const sharePng = PNG.sync.read(readFileSync(sharePath));
-    if (sharePng.width < 800) errors.push(`assets/share-card.png 只有 ${sharePng.width}px 宽，AI 读小字会糊（要求 ≥800px）`);
+    if (sharePng.width < 900) errors.push(`assets/share-card.png 只有 ${sharePng.width}px 宽，AI 读小字会糊（要求 ≥900px）`);
+    if (sharePng.height < 2400) errors.push(`assets/share-card.png 只有 ${sharePng.height}px 高，说明图上内容太少（要求 ≥2400px）`);
   } catch {
     errors.push('缺 assets/share-card.png —— 跑 npm run share 生成（读不出二维码时全靠它）');
   }
+
+  // 图的文本孪生：用它断言"图上到底有没有专业内容"，比 OCR 可靠
+  let shareTxt = '';
+  try {
+    shareTxt = readFileSync(shareTxtPath, 'utf8');
+  } catch {
+    errors.push('缺 assets/share-card.txt —— 它是指令图的文本孪生，没它就无从断言图上内容');
+  }
+  const MUST_HAVE = [
+    ['按顺序问这 8 项', '8 项问法'],
+    ['抗凝 / 抗血小板药', '抗凝药这一项（最关键的字段）'],
+    ['act 1.', 'ACT 红线'],
+    ['watch 1.', 'WATCH 红线'],
+    [`≥ ${THRESHOLDS.TEMP_FEVER} ℃`, '体温阈值'],
+    [`< ${THRESHOLDS.SPO2_LOW} %`, '血氧阈值'],
+    ['120 清单', '急救清单'],
+    ['未记录', '缺口处理'],
+    ['首屏三件', '出卡结构'],
+    ['七条禁令', '禁令'],
+    [cfg.links.mirrors[0].url, '国内镜像地址'],
+  ];
+  for (const [needle, why] of MUST_HAVE) {
+    if (shareTxt && !shareTxt.includes(needle)) errors.push(`assets/share-card.txt 缺「${needle}」（${why}）—— 图上是空的，AI 就只能瞎猜`);
+  }
   if (!readme.includes('assets/share-card.png')) errors.push('README.md 没有引用 assets/share-card.png（用户不知道有这张更稳的图）');
+}
+
+/* ⑧ 指令图里那个二维码，必须扫出**国内镜像**（不是 github 原址）。
+      这是主人明确要求的：扫到这个码的 AI，要落到国内镜像去。
+      做法是真的解码图片里的二维码 —— 不是读源码里那个变量。 */
+{
+  const sharePath = join(ROOT, 'assets', 'share-card.png');
+  try {
+    const png = PNG.sync.read(readFileSync(sharePath));
+    const hit = jsQR(new Uint8ClampedArray(png.data), png.width, png.height, { inversionAttempts: 'attemptBoth' });
+    if (!hit) {
+      errors.push('assets/share-card.png 里的二维码解不出来 —— 用户扫了会没反应，必须重新生成');
+    } else if (hit.data !== qrLink) {
+      errors.push(`assets/share-card.png 的二维码指向 ${hit.data}，应为 ${qrLink}（国内镜像）`);
+    } else if (hit.data.includes('github.com/')) {
+      errors.push('assets/share-card.png 的二维码指向 github.com 原址 —— 国内 AI 打不开，必须换成镜像');
+    }
+  } catch {
+    /* 文件缺失已在 ⑦ 报过，不重复 */
+  }
 }
 
 if (errors.length) {

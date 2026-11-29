@@ -7,34 +7,26 @@
     "png": "assets/qr-deploy.png",
     "svg": "assets/qr-deploy.svg"
   },
-  "_links_comment": "国内很多 AI（豆包等）出于合规根本不访问 github.com。所以二维码里放的是 jsDelivr 的纯文本入口（实测 200 且内容一致），原仓库地址退到 README 里列出。mirrors 是备线，README 全列，scripts/check-mirrors.mjs 可联网复核。",
+  "_links_comment": "国内很多 AI（豆包等）出于合规根本不访问 github.com。所以二维码指向的是 links.qr（国内镜像的纯文本入口），原仓库地址只作为源头列在 README 里。mirrors 按实测成功率排序：npm run check:mirrors -- --samples 5 可复现（2026-11-29 实测 jsDelivr 三线 5/5、gh-proxy.com 5/5；ghfast.top 与 ghproxy.net 本轮 0/5，已移出，见 README 说明）。",
   "links": {
     "qr": "https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md",
     "canonical": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench",
     "mirrors": [
       {
-        "label": "jsDelivr（主用，纯文本，国内多数能开）",
+        "label": "jsDelivr（二维码指向这条 · 实测 5/5 · 中位 193ms）",
         "url": "https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
       },
       {
-        "label": "jsDelivr 备线 fastly",
+        "label": "jsDelivr 备线 fastly（实测 5/5 · 中位 303ms）",
         "url": "https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
       },
       {
-        "label": "jsDelivr 备线 gcore",
-        "url": "https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
-      },
-      {
-        "label": "ghfast.top 代理",
-        "url": "https://ghfast.top/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md"
-      },
-      {
-        "label": "gh-proxy.com 代理",
+        "label": "gh-proxy.com 代理（实测 5/5 · 中位 514ms）",
         "url": "https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md"
       },
       {
-        "label": "ghproxy.net 代理",
-        "url": "https://ghproxy.net/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md"
+        "label": "jsDelivr 备线 gcore（实测 5/5 · 中位 769ms）",
+        "url": "https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md"
       }
     ]
   },

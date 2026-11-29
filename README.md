@@ -33,7 +33,7 @@ https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-w
 > 图由 `npm run share` 从 `prompts/start.txt` 生成，改提示词后重跑即可。
 
 > **为什么连的是 jsDelivr 而不是 github.com**：国内不少 AI 出于合规根本不访问 GitHub。
-> 码里那条是 jsDelivr 的**纯文本**入口（实测 200，内容与源站一致），备线见下面的入口表。
+> 码里那条是 jsDelivr 的文本入口（实测 5/5、中位 193ms），备线见下面的入口表。
 
 ---
 
@@ -75,28 +75,37 @@ https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-w
 
 ## 打不开 GitHub？用这些入口
 
-国内很多 AI 出于合规**根本不访问 github.com**，所以上面二维码里放的不是 GitHub，而是镜像入口。
-下面每一条都实测过能取到同一份内容（`npm run check:mirrors` 可随时复核）。
+国内很多 AI 出于合规**根本不访问 github.com**，所以二维码指向的是**国内镜像**，不是 GitHub。
 
-| 入口 | 时效（实测） | 地址 |
-|---|---|---|
-| **jsDelivr（二维码用的就是这条）** | 缓存，**最多滞后约 12 小时** | `https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
-| jsDelivr 备线 | 同上 | `https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
-| jsDelivr 备线 | 同上 | `https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
-| **ghfast.top 代理** | **实时，不缓存** | `https://ghfast.top/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
-| **gh-proxy.com 代理** | **实时，不缓存** | `https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
-| ghproxy.net 代理 | 有缓存，可能滞后 | `https://ghproxy.net/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
-| 原仓库 | 实时（但国内多半打不开） | `https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench` |
+下面的成功率是**真测出来的**，不是列个名单就算数：
 
-> **为什么二维码用 jsDelivr 而不是实时的代理？** 因为代理链接长 25 个字符，二维码会从 81×81 涨到 85×85——
-> 密度一上去，AI 就可能干脆读不出来，那是**全盘失效**。而"文档晚 12 小时"只是内容旧一点。
-> 要**立刻**看最新规则，用上表标了「实时」的两条代理。
+```bash
+npm run check:mirrors -- --samples 5    # 每个入口连打 5 轮，看成功率
+```
+
+2026-11-29 实测（5 轮采样）：
+
+| 入口 | 成功率 | 中位耗时 | 时效 | 地址 |
+|---|---|---|---|---|
+| **jsDelivr（二维码指向这条）** | **5/5** | **193ms** | 缓存，最多滞后约 12h | `https://cdn.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
+| jsDelivr fastly | 5/5 | 303ms | 同上 | `https://fastly.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
+| gh-proxy.com 代理 | 5/5 | 514ms | 实时 | `https://gh-proxy.com/https://raw.githubusercontent.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench/main/DEPLOY.md` |
+| jsDelivr gcore | 5/5 | 769ms | 缓存 | `https://gcore.jsdelivr.net/gh/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench@main/DEPLOY.md` |
+| ~~ghfast.top~~ | **0/5** | — | 本轮不可用 | 已从 `links.mirrors` 移出 |
+| ~~ghproxy.net~~ | **0/5** | — | 本轮不可用 | 已从 `links.mirrors` 移出 |
+| 原仓库 GitHub | 5/5（本机） | 1366ms | 实时 | `https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card-workbench` |
+
+> **为什么二维码指向 jsDelivr，而不指向实时的 gh-proxy.com？**
+> 一是链接短 25 个字符，二维码是 81 模块而不是 85——密度一上去 AI 可能干脆读不出来，那是全盘失效；
+> 二是它在本轮采样里最快（193ms）。"文档晚 12 小时"只是内容旧一点，可以接受。
 >
-> 镜像站会挂。哪条打不开就从 `deploy.config.json` 的 `links.mirrors` 里删掉，
-> 跑 `npm run qr && npm run check` 重新生成并校验——**别手改二维码图**。
-> 发版后想催一下 jsDelivr：`npm run purge:mirror`（尽力而为，不保证立即生效）。
+> **ghfast.top 和 ghproxy.net 之前列过，现在实测 0/5，已下线。** 镜像站会死，这份表要按实测更新，
+> 不能靠一次成功就长期挂着。
 >
-> 真全挂了也不影响主流程：那段提示词本身已经包含了问什么、不许跳步、不许编，
+> 改完 `deploy.config.json` 的 `links.mirrors` 后跑 `npm run qr && npm run check`——
+> 闸门会真的解码图里的二维码，确认它指向镜像而不是 github.com。
+>
+> 真全挂了也不影响主流程：那段提示词本身已经包含问什么、不许跳步、不许编，
 > AI 不需要连任何网站就能开始。
 
 ---

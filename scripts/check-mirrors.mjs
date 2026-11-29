@@ -47,6 +47,41 @@ async function grab(url, attempts = 3) {
   return { ok: false, ms: 0, attempts, error: String(lastErr?.cause?.code ?? lastErr?.message ?? 'unknown') };
 }
 
+/* ── 采样模式：--samples N 连打 N 轮，用成功率说话 ────────────
+   单次通不通说明不了问题（实测同一地址一分钟内 200 → ECONNRESET）。
+   要选"二维码指向哪条"，必须看成功率与中位耗时，不能看运气。 */
+const samplesArg = process.argv.indexOf('--samples');
+const SAMPLES = samplesArg > 0 ? Math.max(1, Math.min(20, Number(process.argv[samplesArg + 1]) || 1)) : 1;
+
+if (SAMPLES > 1) {
+  console.log(`每条采样 ${SAMPLES} 轮（间隔 400ms），看成功率而不是单次运气\n`);
+  const stat = [];
+  for (const t of targets) {
+    const runs = [];
+    for (let i = 0; i < SAMPLES; i++) {
+      const r = await grab(t.url, 1); // 采样模式不重试，如实反映每次
+      runs.push(r);
+      await new Promise((r2) => setTimeout(r2, 400));
+    }
+    const okRuns = runs.filter((r) => r.ok && r.status >= 200 && r.status < 300);
+    const times = okRuns.map((r) => r.ms).sort((a, b) => a - b);
+    const median = times.length ? times[Math.floor(times.length / 2)] : 0;
+    stat.push({ t, ok: okRuns.length, n: SAMPLES, median });
+  }
+  // 排序：成功率优先，其次中位耗时
+  stat.sort((a, b) => b.ok - a.ok || a.median - b.median);
+  for (const s of stat) {
+    const rate = `${s.ok}/${s.n}`;
+    const tag = s.ok === 0 ? '✗' : s.ok === s.n ? '✓' : '⚠';
+    console.log(`${tag} 成功 ${rate.padEnd(5)} 中位 ${String(s.median).padStart(5)}ms  ${s.t.label}`);
+    console.log(`     ${s.t.url}`);
+  }
+  const best = stat.find((s) => s.ok > 0);
+  console.log(`\n→ 采样结论：最稳的是「${best?.t.label ?? '无'}」（${best?.ok}/${SAMPLES}）。`);
+  console.log('  二维码应指向它；其余作为备线列在 README 与指令图上。');
+  process.exit(stat.every((s) => s.ok === 0) ? 1 : 0);
+}
+
 for (const t of targets) {
   const r = await grab(t.url);
   if (!r.ok) {

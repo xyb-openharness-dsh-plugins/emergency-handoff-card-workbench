@@ -11,7 +11,7 @@ import { classify, LEVEL_META, num, parseBP } from './redflags.mjs';
 
 export const MISSING = '未记录';
 
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 
 /** 固定免责：每次出卡都带，不依赖档案内容。 */
 export const DISCLAIMER =
