@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>急诊沟通卡 · {{TITLE_ATTR}}</title>
+<style>
+  /* ═══════════════════════════════════════════════════════════════
+     母题：澄净冷青 Clinical Sage（社区脚手架官方母题 2 · 心血管急症）
+     + 晨曦大字 Dawn Clarity 的字号/对比度基线（家属多为中老年）
+     对比度：主文 12.2:1 · 次级 5.36:1（均达 WCAG AA）
+     ═══════════════════════════════════════════════════════════════ */
+  :root {
+    --bg: #f4f7f6;
+    --ink: #202d2c;
+    --muted: #526664;
+    --accent: #1f5f5b;
+    --danger: #b0341c;
+    --warn: #8a5a12;
+    --line: #d7e2df;
+    --card: #ffffff;
+    --radius: 12px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 940px; margin: 0 auto; padding: 26px 18px 44px; }
+  .tabnum, .kv .v { font-variant-numeric: tabular-nums; }
+
+  /* 顶栏 */
+  header.topbar {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+    border-bottom: 2px solid var(--ink); padding-bottom: 12px; margin-bottom: 10px;
+  }
+  .topbar h1 { font-size: 23px; font-weight: 800; letter-spacing: .02em; }
+  .topbar .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .meta-right { text-align: right; color: var(--muted); font-size: 12.5px; line-height: 1.75; white-space: nowrap; }
+  .ver { display: inline-block; background: var(--accent); color: #fff; font-size: 11.5px;
+    padding: 2px 10px; border-radius: 999px; font-weight: 700; letter-spacing: .04em; }
+  .tier { display: inline-block; border: 1.5px solid var(--accent); color: var(--accent);
+    font-size: 11.5px; padding: 1px 9px; border-radius: 999px; font-weight: 700; margin-left: 6px; }
+
+  .disclaimer {
+    background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    border-radius: 8px; padding: 10px 14px; font-size: 13px; color: var(--muted); margin-bottom: 14px;
+  }
+  .warn-band {
+    background: #fff4e5; border: 1px solid #f0d3a8; border-left: 4px solid var(--warn);
+    border-radius: 8px; padding: 10px 14px; font-size: 13.5px; color: #6b4409; margin-bottom: 14px; font-weight: 600;
+  }
+
+  /* 红线判定 */
+  .redflag { border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px; border: 1px solid; }
+  .redflag.danger { background: #fdf1ee; border-color: #e8b9ad; border-left: 5px solid var(--danger); }
+  .redflag.warn   { background: #fdf7ea; border-color: #e8d4a8; border-left: 5px solid var(--warn); }
+  .redflag.calm   { background: var(--card); border-color: var(--line); border-left: 5px solid var(--accent); }
+  .rf-head { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+  .rf-line { font-size: 16.5px; }
+  .redflag.danger .rf-line b { color: var(--danger); }
+  .redflag.warn .rf-line b { color: var(--warn); }
+  .redflag.calm .rf-line b { color: var(--accent); }
+  .rf-list { list-style: none; margin-top: 10px; }
+  .rf-list li { padding: 7px 0; border-top: 1px dashed rgba(0,0,0,.08); font-size: 15.5px; font-weight: 600; }
+  .rf-list li em { display: block; font-style: normal; font-weight: 400; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+  .rf-lv { display: inline-block; font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 6px; margin-right: 8px; vertical-align: 1px; }
+  .rf-lv.act { background: var(--danger); color: #fff; }
+  .rf-lv.watch { background: var(--warn); color: #fff; }
+
+  /* 身份条 */
+  .idband { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 14px; }
+  .pname { font-size: 30px; font-weight: 800; letter-spacing: .05em; }
+  .badge { display: inline-block; font-size: 13px; font-weight: 700; padding: 2px 12px;
+    border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); }
+  .badge.na { border-style: dashed; color: var(--muted); font-weight: 600; }
+
+  /* 首屏三件 */
+  .hotzone { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  @media (max-width: 700px) { .hotzone { grid-template-columns: 1fr; } }
+  .hot { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .hot.is-missing { border-style: dashed; background: #fbfbfa; }
+  .hot-label { font-size: 12px; font-weight: 700; color: var(--accent); letter-spacing: .04em; margin-bottom: 4px; }
+  .hot-value { font-size: 16px; font-weight: 700; }
+  .hot.is-missing .hot-value { color: var(--muted); }
+
+  /* 分区 */
+  section { margin-bottom: 15px; }
+  h2.sec { font-size: 12.5px; font-weight: 800; letter-spacing: .14em; color: var(--accent);
+    text-transform: uppercase; margin: 0 0 7px; display: flex; align-items: center; gap: 8px; }
+  h2.sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .kv { display: grid; grid-template-columns: 152px 1fr; gap: 7px 14px; font-size: 15.5px; }
+  @media (max-width: 640px) { .kv { grid-template-columns: 118px 1fr; } }
+  .kv-row { display: contents; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-weight: 650; }
+  .kv .v.is-missing { font-weight: 400; }
+  .na { display: inline-block; font-size: 13px; font-weight: 600; color: var(--muted);
+    border: 1.5px dashed #b9c7c4; border-radius: 999px; padding: 0 10px; }
+
+  /* 缺口 */
+  .gaps { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .gaps-hint { color: var(--muted); font-size: 13.5px; }
+  .gaps-hint b { color: var(--ink); }
+  .chips { margin-top: 6px; }
+  .chip { display: inline-block; border: 1px dashed var(--muted); color: var(--muted);
+    border-radius: 999px; padding: 2px 12px; font-size: 12.5px; margin: 4px 6px 0 0; }
+  .all-clear { color: var(--accent); font-weight: 700; font-size: 14px; }
+
+  /* 急救 */
+  .er { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .er { grid-template-columns: 1fr; } }
+  .er-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+  .er-box h3 { font-size: 13.5px; color: var(--danger); font-weight: 800; margin-bottom: 6px; }
+  .er-box ul { list-style: none; font-size: 14.5px; }
+  .er-box li { padding: 3px 0 3px 18px; position: relative; }
+  .er-box li::before { content: "•"; position: absolute; left: 4px; color: var(--danger); font-weight: 800; }
+  .call120 { display: inline-block; background: var(--danger); color: #fff; font-weight: 800;
+    border-radius: 8px; padding: 4px 14px; font-size: 16px; letter-spacing: .06em; }
+
+  footer { margin-top: 20px; border-top: 2px solid var(--ink); padding-top: 10px;
+    color: var(--muted); font-size: 12px; line-height: 1.8; }
+  footer b { color: var(--ink); }
+
+  @media print {
+    body { background: #fff; font-size: 12px; }
+    .page { max-width: none; padding: 0 6mm; }
+    section, .card, .redflag, .hot, .er-box { break-inside: avoid; }
+    .hotzone { grid-template-columns: 1fr 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="topbar">
+    <div>
+      <h1>急诊沟通卡 <span class="tier">{{TIER}} {{TIER_LABEL}}</span></h1>
+      <div class="sub">Emergency Handoff Card · 小急宝 v{{VERSION}} · 全本地生成 · 无云端传输</div>
+    </div>
+    <div class="meta-right tabnum">
+      <span class="ver">v{{VERSION}}</span><br>
+      生成：{{GENERATED_AT}}<br>
+      身份确认：{{VERIFIED_AT}}
+    </div>
+  </header>
+
+  <div class="disclaimer">{{DISCLAIMER}}</div>
+  {{IDENTITY_WARN}}
+
+  {{REDFLAG}}
+
+  <div class="idband">
+    <span class="pname">{{PATIENT_NAME}}</span>
+    <span class="badge">{{SEX}}</span>
+    <span class="badge">{{AGE}}</span>
+    {{BLOOD_BADGE}}
+    <span class="badge">提供者：{{REPORTER}}</span>
+  </div>
+
+  <div class="hotzone">
+    {{HOT}}
+  </div>
+
+  {{SECTIONS}}
+
+  <section>
+    <h2 class="sec">急救预案</h2>
+    <div class="er">
+      <div class="er-box">
+        <h3>出现以下任一，立即拨 120（不要等、不要自行开车）</h3>
+        <ul>{{CALL_120}}</ul>
+      </div>
+      <div class="er-box">
+        <h3>就医去向</h3>
+        <div style="font-size:15px">{{TARGET_HOSPITAL}}</div>
+        <p style="margin-top:10px"><span class="call120">120</span></p>
+        <p style="color:var(--muted);font-size:13px;margin-top:6px">电话里说明三件事：<b>地址</b>、<b>现在最难受的是什么</b>、<b>有没有在吃抗凝药</b>。</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">信息缺口（本卡如实标注，未作猜测）</h2>
+    <div class="gaps">{{GAPS}}</div>
+  </section>
+
+  <footer>
+    <b>这张卡怎么来的</b>：由「小急宝 Emergency Handoff Card v{{VERSION}}」在患者家属本地设备生成，遵循社区脚手架 xyb-workbench-starter 的约定（澄净冷青母题）。数据来自家属口述与既有记录。
+    完整性 {{SCORE}}%（{{FILLED}}/{{TOTAL}} 必录字段，由确定性引擎 engine/integrity.mjs 计算，不是 AI 估的）。
+    <br><b>就医提示</b>：出示本卡的同时，把<b>正在吃的药盒</b>拍照或带上——药名比口述准。
+    <br><b>本卡不是病历，也不替代院内检查。</b>
+  </footer>
+
+</div>
+</body>
+</html>

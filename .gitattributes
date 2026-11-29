@@ -1,0 +1,13 @@
+# 统一用 LF 入库：避免 Windows 上提交 CRLF 导致 diff 全是噪音，
+# 以及 .mjs 在 Linux/Mac 上出现 \r 导致正则匹配异常。
+* text=auto eol=lf
+
+# 二进制文件不要做行尾转换
+*.png binary
+*.jpg binary
+*.webp binary
+*.ico binary
+
+# 中文文档差异难读时，GitHub 上的语言统计不要被 md 带偏
+*.md linguist-documentation
+docs/screenshots/* linguist-documentation

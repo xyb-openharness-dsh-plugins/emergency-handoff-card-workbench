@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "tier": "T0",
+    "version": "0.2.0",
+    "updated_at": "2026-11-29T19:40:00+08:00",
+    "source": "ai-interview",
+    "locale": "zh-CN"
+  },
+  "synthetic": true,
+  "identity": {
+    "name": "示例·王秀兰",
+    "age": 82,
+    "sex": "女",
+    "reporter": "女儿",
+    "relation": "女儿",
+    "verified_at": "2026-11-29T19:35:00+08:00"
+  },
+  "chief_complaint": {
+    "symptom": "头晕、恶心想吐，从早上开始，站起来更晕",
+    "onset": "今天早上 6 点多起床时开始"
+  },
+  "medications": {
+    "anticoagulant": "没在吃（家里没有阿司匹林、华法林这类药）"
+  },
+  "allergy": {
+    "status": "none_reported",
+    "items": []
+  },
+  "history": {
+    "conditions": ["高血压（吃了十年降压药，具体药名记不清）"]
+  }
+}

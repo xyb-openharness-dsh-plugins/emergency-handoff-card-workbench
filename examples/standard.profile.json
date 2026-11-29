@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "tier": "T1",
+    "version": "0.2.0",
+    "updated_at": "2026-11-29T19:40:00+08:00",
+    "source": "ai-interview",
+    "locale": "zh-CN"
+  },
+  "synthetic": true,
+  "identity": {
+    "name": "示例·陈国强",
+    "age": 68,
+    "sex": "男",
+    "reporter": "妻子",
+    "relation": "配偶",
+    "verified_at": "2026-11-29T19:30:00+08:00"
+  },
+  "chief_complaint": {
+    "symptom": "今天早上解了两次大便，都是黑色的，像柏油一样，人也没力气",
+    "onset": "今天早上 7 点左右第一次"
+  },
+  "medications": {
+    "anticoagulant": "利伐沙班 20mg 每天一次，昨天晚上 8 点吃的（房颤长期吃，没停过）",
+    "regular": "美托洛尔缓释片 47.5mg 每天一次；瑞舒伐他汀 10mg 每晚一次"
+  },
+  "allergy": {
+    "status": "known",
+    "items": ["青霉素"],
+    "reaction": "打针后全身起疹子"
+  },
+  "history": {
+    "conditions": ["心房颤动", "高血压"]
+  },
+  "vitals": {
+    "sbp": 102,
+    "dbp": 64,
+    "hr": 96,
+    "temp": 36.5,
+    "spo2": 97,
+    "measured_at": "今天 08:10"
+  },
+  "redlines": {
+    "personal": ["心内科医生交代过：利伐沙班不能自己停，要停必须先问医生"]
+  }
+}

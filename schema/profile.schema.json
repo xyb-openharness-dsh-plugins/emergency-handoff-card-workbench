@@ -1,0 +1,353 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card/schema/profile.schema.json",
+  "title": "小急宝 · 患者档案（输入契约）",
+  "description": "本文件是「AI 问到什么、存成什么」的唯一契约。字段的分档（T0/T1/T2）与问法见 schema/tier-fields.mjs，本文件只管结构。可能缺的字段一律省略，不要写 null 占位；明确问过但没有答案的写 \"unknown\"。",
+  "type": "object",
+  "required": [
+    "meta",
+    "identity"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": [
+        "tier",
+        "updated_at"
+      ],
+      "properties": {
+        "tier": {
+          "type": "string",
+          "enum": [
+            "T0",
+            "T1",
+            "T2"
+          ],
+          "description": "档案目标档位。T0=一分钟卡（8 项必录），T1=标准卡（12 项），T2=完整卡（20 项）。"
+        },
+        "version": {
+          "type": "string",
+          "description": "生成此档案的小急宝版本"
+        },
+        "updated_at": {
+          "type": "string",
+          "description": "ISO8601 带时区，如 2026-11-29T20:10:00+08:00"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "ai-interview",
+            "manual",
+            "import"
+          ],
+          "description": "档案来源：AI 问询 / 手工录入 / 从既有病历导入"
+        },
+        "locale": {
+          "type": "string",
+          "description": "语言区域，默认 zh-CN"
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "description": "身份闸字段。生成任何卡片前必须让用户逐字确认姓名。",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "患者姓名（不得为空；代称如「妈妈」也可，但需在 reporter 说明关系）"
+        },
+        "age": {
+          "type": [
+            "string",
+            "integer"
+          ],
+          "description": "年龄。整数优先；记不清写大概数字或 \"unknown\"，不要估一个精确值。"
+        },
+        "sex": {
+          "type": "string",
+          "enum": [
+            "女",
+            "男",
+            "unknown"
+          ]
+        },
+        "reporter": {
+          "type": "string",
+          "description": "信息提供者：本人 / 子女 / 配偶 / 护工 / 其他"
+        },
+        "relation": {
+          "type": "string",
+          "description": "与患者关系，如「儿子」"
+        },
+        "verified_at": {
+          "type": "string",
+          "description": "最近一次身份确认时间 ISO8601"
+        },
+        "blood_type": {
+          "type": "string",
+          "description": "血型；写 unknown 表示未记录"
+        }
+      }
+    },
+    "chief_complaint": {
+      "type": "object",
+      "description": "这次怎么了。用家属原话，不要改写成医学术语。",
+      "properties": {
+        "symptom": {
+          "type": "string",
+          "description": "主要不适（原话）"
+        },
+        "onset": {
+          "type": "string",
+          "description": "起病时间，如「今天早上 6 点」"
+        },
+        "course": {
+          "type": "string",
+          "description": "发病经过（怎么变化的、做过什么处理）"
+        },
+        "severity_note": {
+          "type": "string",
+          "description": "家属对程度的描述原话，不做分级"
+        }
+      }
+    },
+    "medications": {
+      "type": "object",
+      "description": "当前用药。抗凝/抗血小板是全表最高优先级的一项。",
+      "properties": {
+        "anticoagulant": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "description": "抗凝/抗血小板药：药名 + 剂量频次 + 末次服用时间。明确没在吃就写「没在吃」。数组每项一条。",
+          "items": {
+            "type": "string"
+          }
+        },
+        "regular": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "其他长期口服药"
+        },
+        "insulin": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "胰岛素：型号 + 剂量 + 时点"
+        },
+        "recent_changes": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "近 4 周新加/停用：药名 + 日期"
+        }
+      }
+    },
+    "allergy": {
+      "type": "object",
+      "description": "三态必居其一。宁记「未确认」，不要记错一个「无」。",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "known",
+            "none_reported",
+            "unknown"
+          ],
+          "description": "known=有过敏 / none_reported=家属明确说没有 / unknown=没问出来"
+        },
+        "items": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "过敏物名称（药名/食物）"
+        },
+        "reaction": {
+          "type": "string",
+          "description": "过敏反应：皮疹 / 呼吸困难 / 肿胀 / 其他"
+        }
+      }
+    },
+    "history": {
+      "type": "object",
+      "properties": {
+        "conditions": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "基础病清单"
+        },
+        "surgeries": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "手术/重大治疗史 + 年份"
+        },
+        "infection_flags": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "感染/耐药菌背景（CRE、MRSA 等），接诊需隔离评估"
+        }
+      }
+    },
+    "vitals": {
+      "type": "object",
+      "description": "最近一次实测值。没测就整块省略，不要填 0。",
+      "properties": {
+        "sbp": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "收缩压 mmHg"
+        },
+        "dbp": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "舒张压 mmHg"
+        },
+        "hr": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "心率 次/分"
+        },
+        "temp": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "体温 ℃"
+        },
+        "spo2": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "血氧 %"
+        },
+        "glucose": {
+          "type": [
+            "number",
+            "string"
+          ],
+          "description": "血糖 mmol/L"
+        },
+        "measured_at": {
+          "type": "string",
+          "description": "测量时间"
+        }
+      }
+    },
+    "labs": {
+      "type": "object",
+      "description": "近期化验。只记单子上真实印着的数值。",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "化验日期"
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string",
+                "description": "项目名"
+              },
+              "value": {
+                "type": "string",
+                "description": "数值 + 单位（原样）"
+              },
+              "ref_low": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "该化验单自带的参考下限（可空）"
+              },
+              "ref_high": {
+                "type": [
+                  "number",
+                  "string"
+                ],
+                "description": "该化验单自带的参考上限（可空）"
+              }
+            }
+          }
+        }
+      }
+    },
+    "redlines": {
+      "type": "object",
+      "description": "既往医生已经做过的判断，不是家属的推测。照原话记。",
+      "properties": {
+        "personal": {
+          "type": [
+            "array",
+            "string"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "description": "医生叮嘱 / 家庭共识，如「利伐沙班不可自行停」"
+        }
+      }
+    },
+    "contacts": {
+      "type": "object",
+      "properties": {
+        "emergency_contact": {
+          "type": "string",
+          "description": "紧急联系人 + 电话"
+        },
+        "preferred_hospital": {
+          "type": "string",
+          "description": "平时就诊/本次目标医院；注明是否有卒中中心、胸痛中心、急诊内镜能力"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card/schema/card.schema.json",
+  "title": "小急宝 · 急诊沟通卡（输出契约）",
+  "description": "一次出卡产出两件东西：handoff-card.html（给医生看）与 handoff-card.json（给程序看）。本文件定义后者。任何字段未记录时，state 必须是 missing，value 必须是固定的「未记录」——不留白、不猜填。",
+  "type": "object",
+  "required": ["meta", "identity", "redflag", "hot", "sections", "redline"],
+  "additionalProperties": false,
+  "properties": {
+    "meta": {
+      "type": "object",
+      "required": ["version", "generated_at", "tier", "integrity", "gaps"],
+      "properties": {
+        "version": { "type": "string" },
+        "generated_at": { "type": "string", "description": "生成时间 ISO8601" },
+        "tier": { "type": "string", "enum": ["T0", "T1", "T2"] },
+        "integrity": {
+          "type": "object",
+          "required": ["score_percent", "filled", "total"],
+          "properties": {
+            "score_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+            "filled": { "type": "integer", "minimum": 0 },
+            "total": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "gaps": { "type": "array", "items": { "type": "string" }, "description": "未记录字段的显示名" }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "required": ["name", "name_confirmed"],
+      "properties": {
+        "name": { "type": "string" },
+        "name_confirmed": { "type": "boolean", "description": "身份闸是否已通过（用户逐字确认）。false 时卡片必须显示醒目警告。" },
+        "age_display": { "type": "string" },
+        "sex_display": { "type": "string" },
+        "reporter": { "type": "string" },
+        "verified_at": { "type": "string" },
+        "blood_type": { "type": "string" }
+      }
+    },
+    "redflag": {
+      "type": "object",
+      "required": ["level", "items"],
+      "properties": {
+        "level": { "type": "string", "enum": ["act", "watch", "none"] },
+        "summary": { "type": "string", "description": "档位的一句话解释" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "level", "label", "why"],
+            "properties": {
+              "id": { "type": "string" },
+              "level": { "type": "string", "enum": ["act", "watch"] },
+              "label": { "type": "string" },
+              "why": { "type": "string", "description": "判定依据，必须含具体数值或条件原文" }
+            }
+          }
+        }
+      }
+    },
+    "hot": {
+      "type": "array",
+      "minItems": 3,
+      "description": "首屏三件（过敏 / 抗凝 / 基础病）。与 sections 互补：这三项只出现在 hot，不出现在 sections，避免同一句话在卡上重复两遍。hot ∪ sections = 该档全部必录字段。",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "value", "state"],
+        "properties": {
+          "id": { "type": "string", "enum": ["allergy", "anticoagulant", "conditions"] },
+          "label": { "type": "string" },
+          "value": { "type": "string" },
+          "state": { "type": "string", "enum": ["filled", "missing"] }
+        }
+      }
+    },
+    "sections": {
+      "type": "array",
+      "description": "按 section 顺序排列的卡片分区。同一条数据只出现在一个分区。",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "rows"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["label", "value", "state"],
+              "properties": {
+                "label": { "type": "string" },
+                "value": { "type": "string" },
+                "state": { "type": "string", "enum": ["filled", "missing"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "redline": {
+      "type": "object",
+      "required": ["call_120", "disclaimer"],
+      "properties": {
+        "call_120": { "type": "array", "items": { "type": "string" }, "description": "标准 120 红线清单（与档案无关的通用项）" },
+        "target_hospital": { "type": "string" },
+        "disclaimer": { "type": "string" }
+      }
+    }
+  }
+}

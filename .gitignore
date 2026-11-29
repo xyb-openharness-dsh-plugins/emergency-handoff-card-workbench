@@ -1,0 +1,18 @@
+# 依赖与构建产物
+node_modules/
+out/
+*.tgz
+
+# 真实患者档案：永不入库（示例档案在 examples/，那才是可以公开的）
+data/profiles/*
+!data/profiles/.gitkeep
+
+# 本地敏感词黑名单：用真实姓名/医院名喂给 check-sensitive.mjs，本身绝不入库
+.sensitive.local
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

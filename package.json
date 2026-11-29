@@ -1,0 +1,66 @@
+{
+  "name": "emergency-handoff-card",
+  "version": "0.2.0",
+  "description": "小急宝：把「医生一定会问的那几句话」在 3 分钟内整理成一张能给急诊医生看的卡。全本地，无后端，任何 AI 读完就能用。",
+  "type": "module",
+  "private": false,
+  "license": "MIT",
+  "homepage": "https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xyb-openharness-dsh-plugins/emergency-handoff-card.git"
+  },
+  "keywords": [
+    "emergency",
+    "handoff",
+    "patient",
+    "caregiver",
+    "ai-agent",
+    "local-first",
+    "急诊",
+    "患者家属"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "engine/render.mjs",
+  "exports": {
+    ".": "./engine/render.mjs",
+    "./integrity": "./engine/integrity.mjs",
+    "./redflags": "./engine/redflags.mjs",
+    "./fields": "./schema/tier-fields.mjs"
+  },
+  "files": [
+    "engine/",
+    "schema/",
+    "templates/",
+    "scripts/build-card.mjs",
+    "scripts/build-deploy.mjs",
+    "examples/",
+    "AGENTS.md",
+    "SKILL.md",
+    "DEPLOY.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "card": "node scripts/build-card.mjs",
+    "deploy:build": "node scripts/build-deploy.mjs",
+    "qr": "node scripts/gen-qr.mjs",
+    "test": "node --test",
+    "check:wording": "node scripts/check-wording.mjs",
+    "check:sensitive": "node scripts/check-sensitive.mjs --all",
+    "check:qr": "node scripts/check-qr.mjs",
+    "check:deploy": "node scripts/build-deploy.mjs --check",
+    "check:examples": "node scripts/check-examples.mjs",
+    "check:io": "node scripts/check-io.mjs",
+    "check": "npm run test && npm run check:io && npm run check:examples && npm run check:wording && npm run check:sensitive && npm run check:qr && npm run check:deploy",
+    "verify": "npm run check",
+    "demo": "node scripts/build-card.mjs examples/standard.profile.json --out-dir out"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "qrcode": "^1.5.4"
+  }
+}

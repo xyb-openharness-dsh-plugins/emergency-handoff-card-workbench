@@ -1,0 +1,74 @@
+// 文档 ↔ 引擎同源：给 AI 的那份说明书里写的每一条判据，都必须是引擎里真的有的东西。
+//
+// 反过来的失败长这样：引擎把 TEMP_FEVER 改成 38.0，文档还写着 38.3 ——
+// 模型照文档判、代码照自己判，两条路径给出不同档位，而没有任何一处报错。
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { RULES, THRESHOLDS, classify } from '../engine/redflags.mjs';
+import { FIELDS } from '../schema/tier-fields.mjs';
+
+const ROOT = join(import.meta.dirname, '..');
+const DEPLOY = readFileSync(join(ROOT, 'DEPLOY.md'), 'utf8');
+const levelOf = (p) => classify({ identity: { name: '测试' }, ...p }).level;
+const idsOf = (p) => classify({ identity: { name: '测试' }, ...p }).items.map((i) => i.id);
+
+/** 每条规则最少一个能触发它的档案。新增规则而不补样例，这里会红。 */
+const FIXTURES = {
+  'act-consciousness': { chief_complaint: { symptom: '早上叫不醒，一直昏睡' } },
+  'act-stroke': { chief_complaint: { symptom: '突然口角歪斜，一侧手脚无力' } },
+  'act-chest-pain': { chief_complaint: { symptom: '胸痛持续不缓解' } },
+  'act-dyspnea': { chief_complaint: { symptom: '喘不上气，口唇发紫' } },
+  'act-bleeding': { chief_complaint: { symptom: '解黑便两次，像柏油' } },
+  'act-thunderclap': { chief_complaint: { symptom: '突然剧烈头痛，爆炸样' } },
+  'act-seizure': { chief_complaint: { symptom: '抽搐了一次，口吐白沫' } },
+  'act-head-trauma-on-anticoagulant': {
+    chief_complaint: { symptom: '跌倒撞到头' },
+    medications: { anticoagulant: ['利伐沙班 20mg qd'] },
+  },
+  'act-bp-crisis-symptomatic': { vitals: { sbp: 190 }, chief_complaint: { symptom: '头痛' } },
+  'watch-fever': { vitals: { temp: 38.5 } },
+  'watch-bp-crisis-asymptomatic': { vitals: { dbp: 115 }, chief_complaint: { symptom: '没什么特别' } },
+  'watch-tachycardia': { vitals: { hr: 130 } },
+  'watch-bradycardia': { vitals: { hr: 45 } },
+  'watch-hypoxia': { vitals: { spo2: 90 } },
+  'watch-hypoglycemia': { vitals: { glucose: 3.2 } },
+  'watch-hyperglycemia': { vitals: { glucose: 20.1 } },
+  'watch-fall': { chief_complaint: { symptom: '昨晚在卫生间摔了一跤' }, medications: { anticoagulant: '没在吃' } },
+};
+
+test('每条红线规则都有可复现样例（新增规则不补样例就红）', () => {
+  const covered = new Set(Object.keys(FIXTURES));
+  const all = new Set(RULES.map((r) => r.id));
+  const missing = [...all].filter((id) => !covered.has(id));
+  assert.deepEqual(missing, [], `这些规则没有测试样例，等于永远不会有人发现它坏了：${missing.join('、')}`);
+  const extra = [...covered].filter((id) => !all.has(id));
+  assert.deepEqual(extra, [], `样例引用了不存在的规则 id：${extra.join('、')}`);
+});
+
+test('每个样例都能真的触发它对应的那条规则', () => {
+  for (const [id, profile] of Object.entries(FIXTURES)) {
+    assert.ok(idsOf(profile).includes(id), `${id} 的样例没触发它自己（说明规则写错了或样例不够具体）`);
+  }
+});
+
+test('DEPLOY.md 里有每个字段的问法（AI 照着问得出来）', () => {
+  const missing = FIELDS.filter((f) => !DEPLOY.includes(f.ask.replace(/\*\*/g, '').trim())).map((f) => f.label);
+  assert.deepEqual(missing, [], `DEPLOY.md 缺这些字段的问法：${missing.join('、')}`);
+});
+
+test('DEPLOY.md 里有每条红线规则的判据（AI 照着判得出来）', () => {
+  const missing = RULES.filter((r) => !DEPLOY.includes(r.match.replace(/\*\*/g, '').replace(/\|/g, '／').trim())).map((r) => r.id);
+  assert.deepEqual(missing, [], `DEPLOY.md 缺这些规则的判据：${missing.join('、')}`);
+});
+
+test('DEPLOY.md 里的阈值数字与代码逐字一致', () => {
+  for (const [key, value] of Object.entries(THRESHOLDS)) {
+    assert.ok(DEPLOY.includes(`${key} | ${value}`), `DEPLOY.md 的阈值表里没有 ${key}=${value}（改了常量忘了重新生成？）`);
+  }
+});
+
+test('DEPLOY.md 声明了三个档位的必录字段数', () => {
+  for (const n of ['8', '12', '20']) assert.ok(DEPLOY.includes(`T${'012'[['8', '12', '20'].indexOf(n)]}=${n}`), `DEPLOY.md 没写 T 档字段数 ${n}`);
+});

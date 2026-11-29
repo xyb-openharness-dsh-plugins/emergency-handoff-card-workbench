@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "tier": "T2",
+    "version": "0.2.0",
+    "updated_at": "2026-11-29T19:40:00+08:00",
+    "source": "ai-interview",
+    "locale": "zh-CN"
+  },
+  "synthetic": true,
+  "identity": {
+    "name": "示例·李奶奶",
+    "age": 74,
+    "sex": "女",
+    "reporter": "儿子",
+    "relation": "儿子",
+    "verified_at": "2026-11-29T19:20:00+08:00",
+    "blood_type": "O 型 Rh 阳性"
+  },
+  "chief_complaint": {
+    "symptom": "发烧，最高 38.6 度，人有点迷糊，痰比平时多也变黄了",
+    "onset": "昨天下午开始，晚上烧起来的",
+    "course": "昨晚吃了对乙酰氨基酚退到 37.8，今天早上又烧上来；没去医院，喝了水在家躺着"
+  },
+  "medications": {
+    "anticoagulant": "没在吃抗凝药",
+    "regular": ["氨氯地平 5mg 每天一次", "二甲双胍 0.5g 每天两次", "阿托伐他汀 20mg 每晚一次"],
+    "insulin": "门冬胰岛素 8 单位 三餐前；德谷胰岛素 12 单位 每晚睡前（昨晚已打）",
+    "recent_changes": ["11 月 25 日新加：头孢克肟 0.1g 每天两次（社区医院开的，吃了 4 天）"]
+  },
+  "allergy": {
+    "status": "unknown"
+  },
+  "history": {
+    "conditions": ["脑梗死（2024 年，右侧肢体恢复尚可）", "2 型糖尿病", "高血压"],
+    "surgeries": ["2024 年 3 月 胆囊切除"],
+    "infection_flags": ["2025 年住院期间查出 CRE 定植，当时单间隔离"]
+  },
+  "vitals": {
+    "sbp": 142,
+    "dbp": 86,
+    "hr": 104,
+    "temp": 38.6,
+    "spo2": 94,
+    "glucose": 11.2,
+    "measured_at": "今天 07:50"
+  },
+  "labs": {
+    "date": "2026-11-20",
+    "values": [
+      { "item": "白细胞", "value": "9.8 ×10⁹/L", "ref_low": 3.5, "ref_high": 9.5 },
+      { "item": "血红蛋白", "value": "118 g/L", "ref_low": 115, "ref_high": 150 },
+      { "item": "肌酐", "value": "96 µmol/L", "ref_low": 41, "ref_high": 81 }
+    ]
+  },
+  "redlines": {
+    "personal": ["神经内科交代：阿司匹林已停用，改为氯吡格雷，不要自行换回"]
+  },
+  "contacts": {
+    "emergency_contact": "儿子 138-0000-0000（示例号码）",
+    "preferred_hospital": "示例市第一人民医院（有卒中中心与急诊科；夜间从家过去约 20 分钟）"
+  }
+}
